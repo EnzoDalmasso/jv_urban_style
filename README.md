@@ -274,7 +274,7 @@ Si cambia la URL del backend, también hay que actualizar `connect-src` en la CS
 El plan gratuito de Supabase pausa los proyectos después de 7 días sin actividad. Hay dos mecanismos para evitarlo:
 
 - Un cron de Vercel, definido en `backend/vercel.json`, que llama a `/api/services` una vez por día.
-- El workflow `.github/workflows/supabase-keepalive.yml`, que consulta el backend cada dos días y se mantiene activo aunque el repositorio pase semanas sin commits. La URL del backend está escrita en el workflow y apunta al backend de Vercel.
+- El workflow `.github/workflows/supabase-keepalive.yml`, que consulta tres endpoints del backend 4 veces por día y se mantiene activo aunque el repositorio pase semanas sin commits. La URL del backend está escrita en el workflow y apunta al backend de Vercel.
 
 ### Render y Docker
 

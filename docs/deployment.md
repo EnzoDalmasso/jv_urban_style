@@ -84,7 +84,7 @@ El panel de administración queda en `https://TU-FRONTEND.vercel.app/admin`.
 El plan gratuito de Supabase pausa el proyecto después de 7 días sin actividad. El repositorio ya incluye dos mecanismos que consultan la base de forma periódica:
 
 - **Cron de Vercel** (`backend/vercel.json`): llama a `/api/services` todos los días a las 12:00 UTC. Se activa solo al desplegar el backend.
-- **GitHub Actions** (`.github/workflows/supabase-keepalive.yml`): llama a `/api/services` cada dos días, usando la URL del backend escrita en el workflow. Apunta al backend de Vercel; si su URL cambia, hay que actualizarla ahí. El workflow se vuelve a habilitar solo, así que GitHub no lo desactiva aunque el repositorio pase 60 días sin commits.
+- **GitHub Actions** (`.github/workflows/supabase-keepalive.yml`): llama a `/api/services`, `/api/schedule` y `/api/gallery` 4 veces por día (Supabase pide "unas pocas consultas cada día"; una cada dos días no alcanzó), usando la URL del backend escrita en el workflow. Apunta al backend de Vercel; si su URL cambia, hay que actualizarla ahí. El workflow se vuelve a habilitar solo, así que GitHub no lo desactiva aunque el repositorio pase 60 días sin commits.
 
 Para probar el workflow a mano: pestaña *Actions → Supabase keep-alive → Run workflow*.
 

@@ -1,10 +1,11 @@
-# Evita que Supabase (plan Free) pause el proyecto por 7 dias de inactividad.
-# Cada 2 dias llama a un endpoint publico del backend en Vercel que consulta Supabase.
+# Evita que Supabase (plan Free) pause el proyecto por inactividad.
+# Supabase pide "unas pocas consultas a la base cada dia": una consulta cada 2 dias no alcanzo
+# (el proyecto se pauso el 1/12/2026). Ahora corre 4 veces por dia y consulta tres tablas.
 name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: '0 12 */2 * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -41,7 +42,10 @@ jobs:
 
       - name: Query backend (Vercel -> Supabase)
         run: |
-          curl -sS --fail --max-time 120 --retry 3 --retry-delay 20 --retry-all-errors \
-            -o response.json https://jv-urban-style-api-tau.vercel.app/api/services
-          grep -q '"services"' response.json
-          echo "OK: backend y Supabase respondieron"
+          api=https://jv-urban-style-api-tau.vercel.app/api
+          for endpoint in services schedule gallery; do
+            curl -sS --fail --max-time 60 --retry 3 --retry-delay 20 --retry-all-errors \
+              -o "$endpoint.json" "$api/$endpoint"
+            echo "OK: /api/$endpoint"
+          done
+          grep -q '"services"' services.json
