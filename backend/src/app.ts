@@ -2,7 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
-import { errorHandler } from './middleware/errorHandler.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { apiRouter } from './routes/index.js';
 import { HttpError } from './utils/httpError.js';
 
@@ -32,6 +32,7 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api', apiRouter);
+app.use(notFoundHandler);
 app.use(errorHandler);
 
 // Default export para el entrypoint de Vercel (backend/app.js); server.ts sigue siendo el entrypoint local/Render.

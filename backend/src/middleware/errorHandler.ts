@@ -29,9 +29,39 @@ export function errorHandler(
     });
   }
 
+  // Errores de express.json (JSON mal formado, cuerpo demasiado grande): son del cliente, no del servidor.
+  if (isBodyParserError(error)) {
+    return res.status(error.status).json({
+      error: 'BadRequest',
+      message: error.type === 'entity.too.large'
+        ? 'La solicitud es demasiado grande.'
+        : 'El cuerpo de la solicitud no es un JSON válido.'
+    });
+  }
+
   console.error(error);
   return res.status(500).json({
     error: 'InternalServerError',
     message: 'No pudimos procesar la solicitud.'
   });
+}
+
+export function notFoundHandler(_req: Request, res: Response) {
+  res.status(404).json({
+    error: 'NotFound',
+    message: 'Ruta no encontrada.'
+  });
+}
+
+function isBodyParserError(error: unknown): error is { status: number; type: string } {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+
+  const candidate = error as { status?: unknown; type?: unknown };
+  return typeof candidate.type === 'string'
+    && candidate.type.startsWith('entity.')
+    && typeof candidate.status === 'number'
+    && candidate.status >= 400
+    && candidate.status < 500;
 }
