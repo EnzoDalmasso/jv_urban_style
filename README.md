@@ -1,5 +1,26 @@
 # JV Urban Style
 
+**English** · [Español](#español)
+
+## English
+
+Online booking system for a barbershop. Customers pick one or more services, see each barber's free slots and book without writing on WhatsApp. The owner manages bookings, services, staff and schedules from an admin panel.
+
+The React frontend and the Express backend are separate and deployed separately. Data lives in Supabase (PostgreSQL), and the frontend never accesses the database directly: everything goes through the API.
+
+**Main features**
+- Three-step booking: services, date and time, contact details. Duration and price add up when several services are chosen.
+- Availability calculated on the server from the weekly schedule, special dates, existing bookings, recurring weekly bookings and time-off blocks.
+- Booking page and admin panel installable as separate PWAs, with Web Push notifications enabled from the panel.
+
+**Tech stack:** React 19, TypeScript, Vite, Node.js, Express, Zod, Luxon, Supabase (PostgreSQL), Vercel.
+
+> The complete documentation (setup, architecture and details) is in Spanish below.
+
+---
+
+## Español
+
 Sistema de reservas online para una barbería. Los clientes eligen uno o más servicios, ven los horarios libres de cada profesional y dejan el turno pedido sin escribir por WhatsApp. El dueño administra todo desde un panel en `/admin`: agenda del día, turnos fijos, señas, servicios, profesionales y horarios.
 
 El frontend (React) y el backend (Express) están separados y se despliegan por separado. Los datos viven en Supabase (PostgreSQL), y el frontend nunca accede a la base de forma directa: todo pasa por la API.
