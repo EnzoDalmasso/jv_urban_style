@@ -17,9 +17,15 @@ const pushSubscriptionSchema = z.object({
 
 type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;
 
+// staffId: de qué profesional son los avisos de este dispositivo; null = todos los turnos.
+const savePushSubscriptionSchema = pushSubscriptionSchema.extend({
+  staffId: z.string().uuid().nullable().optional()
+});
+
 type NewAppointmentPushInput = {
   clientName: string;
   startsAt: string;
+  staffId: string;
   staffName: string;
   services: Array<{ name: string }>;
   depositRequired: boolean;
@@ -67,23 +73,31 @@ export function getPushPublicConfig() {
 }
 
 export async function savePushSubscription(rawInput: unknown, userAgent?: string) {
-  const subscription = pushSubscriptionSchema.parse(rawInput);
+  const subscription = savePushSubscriptionSchema.parse(rawInput);
 
   if (!supabase) {
     return { saved: true };
   }
 
-  const { data, error } = await supabase
+  const row = {
+    endpoint: subscription.endpoint,
+    p256dh: subscription.keys.p256dh,
+    auth: subscription.keys.auth,
+    user_agent: userAgent ?? null,
+    last_seen_at: new Date().toISOString()
+  };
+  const upsert = (values: Record<string, unknown>) => supabase!
     .from('push_subscriptions')
-    .upsert({
-      endpoint: subscription.endpoint,
-      p256dh: subscription.keys.p256dh,
-      auth: subscription.keys.auth,
-      user_agent: userAgent ?? null,
-      last_seen_at: new Date().toISOString()
-    }, { onConflict: 'endpoint' })
+    .upsert(values, { onConflict: 'endpoint' })
     .select('id')
     .single();
+
+  let { data, error } = await upsert({ ...row, staff_id: subscription.staffId ?? null });
+
+  // Sin la columna staff_id (migración pendiente) se guarda igual, para todos los turnos.
+  if (error && isMissingSchemaError(error)) {
+    ({ data, error } = await upsert(row));
+  }
 
   if (error) {
     if (isMissingSchemaError(error)) {
@@ -107,7 +121,7 @@ export async function sendNewAppointmentPush(input: NewAppointmentPushInput) {
     body: `${input.clientName} pidio ${serviceText} con ${input.staffName} para ${startsAt}. ${input.depositRequired ? 'Pendiente de seña.' : 'Pendiente de aceptacion.'}`,
     url: '/admin',
     tag: `new-appointment-${input.startsAt}`
-  });
+  }, undefined, input.staffId);
 }
 
 export async function sendTestPush() {
@@ -130,19 +144,24 @@ export async function sendTestPushToSubscription(rawInput: unknown) {
   }, [subscription]);
 }
 
-async function sendPushToSavedDevices(payloadInput: PushPayload, directSubscriptions?: PushSubscriptionInput[]) {
+// Con staffId avisa solo a los dispositivos de ese profesional y a los de "todos los turnos".
+async function sendPushToSavedDevices(payloadInput: PushPayload, directSubscriptions?: PushSubscriptionInput[], staffId?: string) {
   if (!configureWebPush() || !supabase) {
-    return { sent: 0, failed: 0, error: 'Faltan claves WEB_PUSH en Render.' };
+    return { sent: 0, failed: 0, error: 'Faltan claves WEB_PUSH en el backend.' };
   }
 
   const supabaseClient = supabase;
   let subscriptions: Array<PushSubscriptionRow | PushSubscriptionInput> = directSubscriptions ?? [];
 
   if (!directSubscriptions) {
-    const { data, error } = await supabaseClient
-      .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth')
-      .returns<PushSubscriptionRow[]>();
+    const query = () => supabaseClient.from('push_subscriptions').select('id, endpoint, p256dh, auth');
+    let { data, error } = staffId
+      ? await query().or(`staff_id.is.null,staff_id.eq.${staffId}`).returns<PushSubscriptionRow[]>()
+      : await query().returns<PushSubscriptionRow[]>();
+
+    if (error && staffId && isMissingSchemaError(error)) {
+      ({ data, error } = await query().returns<PushSubscriptionRow[]>());
+    }
 
     if (error) {
       if (isMissingSchemaError(error)) {

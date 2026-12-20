@@ -29,7 +29,7 @@ import {
   putGalleryOrder,
   removeGalleryItem
 } from '../controllers/gallery.controller.js';
-import { getLoyalty, putLoyalty } from '../controllers/loyalty.controller.js';
+import { getLoyalty, getLoyaltyClients, putLoyalty } from '../controllers/loyalty.controller.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { requireAdmin } from '../middleware/adminAuth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
@@ -70,3 +70,4 @@ adminRouter.patch('/gallery/:id', asyncHandler(patchGalleryItem));
 adminRouter.delete('/gallery/:id', asyncHandler(removeGalleryItem));
 adminRouter.get('/loyalty', asyncHandler(getLoyalty));
 adminRouter.put('/loyalty', asyncHandler(putLoyalty));
+adminRouter.get('/loyalty/clients', asyncHandler(getLoyaltyClients));

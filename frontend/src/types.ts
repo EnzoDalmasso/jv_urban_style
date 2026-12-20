@@ -168,3 +168,11 @@ export type LoyaltyCard = LoyaltyConfig & {
   visits: number;
   stamped: number;
 };
+
+export type LoyaltyClient = {
+  firstName: string;
+  lastName: string;
+  visits: number;
+  stamped: number;
+  lastVisit: string | null;
+};

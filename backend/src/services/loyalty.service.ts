@@ -183,3 +183,56 @@ export async function getLoyaltyCard(rawQuery: unknown) {
 
   return { ...config, visits, stamped };
 }
+
+const searchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(60)
+});
+
+type LoyaltySearchRow = {
+  first_name: string;
+  last_name: string;
+  visits: number;
+  last_visit: string | null;
+};
+
+// Clientes de ejemplo para probar el buscador en modo demo.
+const demoPeople: LoyaltySearchRow[] = [
+  { first_name: 'Enzo', last_name: 'Dalmasso', visits: 4, last_visit: new Date().toISOString() },
+  { first_name: 'Agustín', last_name: 'Dalmasso', visits: 1, last_visit: new Date().toISOString() },
+  { first_name: 'Juan', last_name: 'Pérez', visits: 10, last_visit: new Date().toISOString() }
+];
+
+function foldText(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
+// Busca clientes por parte del nombre o apellido para que el barbero consulte su tarjeta.
+export async function searchLoyaltyClients(rawQuery: unknown) {
+  const { q } = searchQuerySchema.parse(rawQuery);
+  const config = await getLoyaltyConfig();
+  let rows: LoyaltySearchRow[];
+
+  if (!supabase) {
+    rows = demoPeople.filter((person) => foldText(`${person.first_name} ${person.last_name}`).includes(foldText(q)));
+  } else {
+    const { data, error } = await supabase.rpc('loyalty_search', { p_query: q });
+
+    if (error) {
+      if (isMissingSchemaError(error) || error.code === 'PGRST202') {
+        throw new HttpError(409, 'Falta ejecutar la migración SQL del buscador de tarjetas en Supabase.', error);
+      }
+
+      throw new HttpError(502, 'No se pudo buscar clientes.', error);
+    }
+
+    rows = (data ?? []) as LoyaltySearchRow[];
+  }
+
+  return rows.map((row) => ({
+    firstName: row.first_name,
+    lastName: row.last_name,
+    visits: row.visits,
+    stamped: row.visits === 0 ? 0 : ((row.visits - 1) % config.stamps) + 1,
+    lastVisit: row.last_visit
+  }));
+}

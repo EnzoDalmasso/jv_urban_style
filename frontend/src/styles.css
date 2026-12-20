@@ -385,6 +385,20 @@ select option {
   display: none;
 }
 
+.push-staff-select {
+  display: grid;
+  gap: 4px;
+  color: var(--smoke);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.push-staff-select select {
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 0 16px;
+}
+
 .admin-toolbar {
   flex-wrap: wrap;
   gap: 12px;
@@ -985,6 +999,117 @@ select option {
 
 /* Tarjeta de fidelidad (admin) */
 
+.loyalty-manager-body {
+  display: grid;
+  gap: 24px;
+}
+
+.loyalty-manager-form h3,
+.loyalty-lookup h3 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.loyalty-lookup {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--espresso);
+}
+
+.loyalty-lookup-form {
+  display: grid;
+  gap: 10px;
+  align-items: end;
+}
+
+.loyalty-lookup-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--smoke);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.loyalty-lookup-form .primary-cta {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .loyalty-lookup-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .loyalty-lookup-form .primary-cta {
+    width: auto;
+  }
+}
+
+.loyalty-clients {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loyalty-client {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--walnut);
+}
+
+.loyalty-client-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.loyalty-client-head strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.loyalty-client-head span {
+  color: var(--brass);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.loyalty-client-stamps {
+  display: flex;
+  gap: 4px;
+}
+
+.loyalty-client-stamp {
+  flex: 1;
+  height: 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--espresso);
+}
+
+.loyalty-client-stamp.is-reward {
+  border-color: var(--brass);
+}
+
+.loyalty-client-stamp.is-stamped {
+  border-color: var(--brass);
+  background: var(--brass);
+}
+
+.loyalty-client small {
+  color: var(--smoke);
+}
+
+
+
 .loyalty-manager-form {
   display: grid;
   gap: 18px;
@@ -1021,13 +1146,23 @@ select option {
 
 .loyalty-reward-row {
   display: grid;
-  grid-template-columns: 90px minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   align-items: end;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--espresso);
+}
+
+.loyalty-reward-row .icon-button {
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .loyalty-reward-row {
+    grid-template-columns: 76px minmax(0, 1fr) minmax(0, 1fr) 44px;
+  }
 }
 
 .loyalty-preview {
@@ -1181,6 +1316,10 @@ select option {
     display: grid;
     grid-template-columns: 1fr 0.7fr;
     gap: 8px;
+  }
+
+  .push-staff-select {
+    grid-column: 1 / -1;
   }
 
   .admin-header-actions .icon-text-button {

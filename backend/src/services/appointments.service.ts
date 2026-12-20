@@ -160,6 +160,7 @@ export async function createAppointment(rawInput: unknown) {
     await sendNewAppointmentPush({
       clientName: `${input.client.firstName} ${input.client.lastName}`.trim(),
       startsAt: appointment.starts_at,
+      staffId: input.staffId,
       staffName: matchingSlot.staffName,
       services,
       depositRequired

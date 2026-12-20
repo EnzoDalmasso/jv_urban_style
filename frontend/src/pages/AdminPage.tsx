@@ -395,6 +395,14 @@ export function AdminPage() {
   const [openStaffUpcoming, setOpenStaffUpcoming] = useState<Record<string, boolean>>({});
   const [specialMode, setSpecialMode] = useState<SpecialMode>('hours');
   const [pushStatus, setPushStatus] = useState<PushStatus>('idle');
+  // De qué profesional son los avisos de este dispositivo ('' = todos los turnos).
+  const [pushStaffId, setPushStaffId] = useState(() => {
+    try {
+      return window.localStorage.getItem('jv_push_staff_id') ?? '';
+    } catch {
+      return '';
+    }
+  });
   const [pushMessage, setPushMessage] = useState('');
 
   useEffect(() => {
@@ -701,6 +709,38 @@ export function AdminPage() {
     }
   }
 
+  async function changePushStaff(staffId: string) {
+    setPushStaffId(staffId);
+
+    try {
+      window.localStorage.setItem('jv_push_staff_id', staffId);
+    } catch {
+      // Sin almacenamiento local la elección vale solo para esta sesión.
+    }
+
+    const staffName = summary?.staff.find((person) => person.id === staffId)?.full_name;
+    const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+    const subscription = await registration?.pushManager?.getSubscription();
+
+    if (!subscription) {
+      setPushMessage(staffName
+        ? `Al activar las notificaciones, este dispositivo va a recibir solo los turnos de ${staffName}.`
+        : 'Al activar las notificaciones, este dispositivo va a recibir todos los turnos.');
+      return;
+    }
+
+    try {
+      await saveAdminPushSubscription(pin, subscription.toJSON(), staffId || null);
+      setPushStatus('enabled');
+      setPushMessage(staffName
+        ? `Listo: este dispositivo ahora recibe solo los turnos de ${staffName}.`
+        : 'Listo: este dispositivo ahora recibe todos los turnos.');
+    } catch (err) {
+      setPushStatus('error');
+      setPushMessage(err instanceof Error ? err.message : 'No se pudo cambiar los avisos de este dispositivo.');
+    }
+  }
+
   async function enablePushNotifications() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
       setPushStatus('unsupported');
@@ -716,7 +756,7 @@ export function AdminPage() {
 
       if (!config.enabled || !config.publicKey) {
         setPushStatus('needs_config');
-        setPushMessage('Faltan configurar las claves WEB_PUSH en Render.');
+        setPushMessage('Faltan configurar las claves WEB_PUSH en el backend.');
         return;
       }
 
@@ -741,7 +781,7 @@ export function AdminPage() {
       });
 
       const serializedSubscription = subscription.toJSON();
-      await saveAdminPushSubscription(pin, serializedSubscription);
+      await saveAdminPushSubscription(pin, serializedSubscription, pushStaffId || null);
       const testResult = await sendAdminPushTest(pin, serializedSubscription);
       if (testResult.sent <= 0 && testResult.error) {
         throw new Error(`No se pudo enviar la prueba push: ${testResult.error}`);
@@ -815,6 +855,15 @@ export function AdminPage() {
           <h1>Panel de agenda</h1>
         </div>
         <div className="admin-header-actions">
+          <label className="push-staff-select">
+            <span>Avisos de este dispositivo</span>
+            <select value={pushStaffId} onChange={(event) => changePushStaff(event.target.value)}>
+              <option value="">Todos los turnos</option>
+              {summary?.staff.filter((person) => person.is_active !== false).map((person) => (
+                <option key={person.id} value={person.id}>Solo turnos de {person.full_name}</option>
+              ))}
+            </select>
+          </label>
           <button className="icon-text-button" type="button" onClick={enablePushNotifications} disabled={pushStatus === 'saving'}>
             <Bell aria-hidden="true" />
             <span className="push-label-full">{pushStatus === 'enabled' ? 'Notificaciones activas' : 'Activar notificaciones'}</span>
@@ -828,7 +877,7 @@ export function AdminPage() {
       </header>
 
       {pushMessage && (
-        <p className={pushStatus === 'enabled' ? 'success-text' : 'error-text'}>{pushMessage}</p>
+        <p className={pushStatus === 'enabled' ? 'success-text' : pushStatus === 'idle' ? 'muted' : 'error-text'}>{pushMessage}</p>
       )}
 
       <section className="admin-toolbar">

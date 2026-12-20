@@ -5,6 +5,7 @@ import type {
   GalleryEntry,
   GalleryMediaType,
   LoyaltyCard,
+  LoyaltyClient,
   LoyaltyConfig,
   PublicSchedule,
   Service
@@ -252,10 +253,10 @@ export async function fetchAdminPushConfig(pin: string) {
   return adminFetch<{ publicKey: string; enabled: boolean }>('/api/admin/push-config', pin);
 }
 
-export async function saveAdminPushSubscription(pin: string, subscription: PushSubscriptionJSON) {
+export async function saveAdminPushSubscription(pin: string, subscription: PushSubscriptionJSON, staffId: string | null = null) {
   return adminFetch('/api/admin/push-subscriptions', pin, {
     method: 'POST',
-    body: JSON.stringify(subscription)
+    body: JSON.stringify({ ...subscription, staffId })
   });
 }
 
@@ -379,6 +380,11 @@ export async function fetchAdminLoyalty(pin: string) {
   return adminFetch<{ loyalty: LoyaltyConfig }>('/api/admin/loyalty', pin);
 }
 
+export async function fetchAdminLoyaltyClients(pin: string, query: string) {
+  const params = new URLSearchParams({ q: query });
+  return adminFetch<{ clients: LoyaltyClient[] }>(`/api/admin/loyalty/clients?${params.toString()}`, pin);
+}
+
 export async function updateAdminLoyalty(pin: string, payload: LoyaltyConfig) {
   return adminFetch<{ loyalty: LoyaltyConfig }>('/api/admin/loyalty', pin, {
     method: 'PUT',
@@ -399,7 +405,7 @@ async function adminFetch<T = unknown>(path: string, pin: string, init?: Request
       }
     });
   } catch {
-    throw new Error('No pudimos conectar con el backend. Revisa VITE_API_URL en Vercel y CORS_ORIGIN en Render.');
+    throw new Error('No pudimos conectar con el backend. Revisá VITE_API_URL y CORS_ORIGIN en Vercel.');
   }
 
   if (!response.ok) {
