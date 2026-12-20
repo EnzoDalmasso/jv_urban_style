@@ -1101,6 +1101,12 @@ body:has(.works-viewer[open]) {
   gap: 8px;
 }
 
+@media (min-width: 900px) {
+  .dt-slot-grid {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+}
+
 .dt-slot {
   display: grid;
   gap: 2px;
