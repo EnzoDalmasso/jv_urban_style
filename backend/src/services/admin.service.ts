@@ -13,6 +13,7 @@ import {
 } from '../lib/demoData.js';
 import { supabase } from '../lib/supabase.js';
 import { getShopSettings } from './settings.service.js';
+import { getCompletedStamp, getNextStamps, stampFor } from './loyalty.service.js';
 import { HttpError } from '../utils/httpError.js';
 import { normalizeStaffName } from '../utils/staffNames.js';
 import { isMissingSchemaError } from '../utils/supabaseError.js';
@@ -119,7 +120,7 @@ export async function getAdminSummary(date: string) {
       businessHours: demoBusinessHours,
       specialHours: demoSpecialBusinessHours.filter((item) => item.date === safeDate),
       fixedAppointments: demoFixedAppointments,
-      appointments: demoAppointments,
+      appointments: await withLoyalty(demoAppointments as MappedAppointment[]),
       upcomingAppointments: []
     };
   }
@@ -151,9 +152,25 @@ export async function getAdminSummary(date: string) {
     businessHours,
     specialHours,
     fixedAppointments,
-    appointments,
-    upcomingAppointments
+    appointments: await withLoyalty(appointments),
+    upcomingAppointments: await withLoyalty(upcomingAppointments)
   };
+}
+
+type MappedAppointment = ReturnType<typeof mapAppointmentRow>;
+
+// Sello que suma el corte de cada turno todavía no atendido, para que el barbero sepa
+// antes de cobrar si le toca descuento o corte gratis.
+async function withLoyalty(appointments: MappedAppointment[]) {
+  const open = appointments.filter((item) => item.status === 'pending' || item.status === 'confirmed');
+  const stamps = await getNextStamps(open.map((item) => ({ firstName: item.clientFirstName, lastName: item.clientLastName })));
+
+  return appointments.map((item) => ({
+    ...item,
+    loyalty: item.status === 'pending' || item.status === 'confirmed'
+      ? stampFor(stamps, { firstName: item.clientFirstName, lastName: item.clientLastName })
+      : null
+  }));
 }
 
 export async function updateSettings(input: z.infer<typeof updateSettingsSchema>) {
@@ -618,21 +635,35 @@ export async function updateAppointmentStatus(id: string, input: z.infer<typeof 
   const parsed = updateAppointmentStatusSchema.parse(input);
 
   if (!supabase) {
-    return { id: safeId, status: parsed.status };
+    const demo = (demoAppointments as MappedAppointment[]).find((item) => item.id === safeId);
+
+    if (demo) {
+      demo.status = parsed.status;
+    }
+
+    const loyalty = demo && parsed.status === 'completed'
+      ? await getCompletedStamp({ firstName: demo.clientFirstName, lastName: demo.clientLastName })
+      : null;
+    return { id: safeId, status: parsed.status, loyalty };
   }
 
   const { data, error } = await supabase
     .from('appointments')
     .update({ status: parsed.status })
     .eq('id', safeId)
-    .select('id, status')
-    .single();
+    .select('id, status, clients(first_name, last_name)')
+    .single<{ id: string; status: string; clients: { first_name: string; last_name: string } | null }>();
 
-  if (error) {
+  if (error || !data) {
     throw new HttpError(502, 'No se pudo actualizar el turno.', error);
   }
 
-  return data;
+  // Al marcar "Vino" se informa qué sello completó el cliente y si tenía premio.
+  const loyalty = data.status === 'completed' && data.clients
+    ? await getCompletedStamp({ firstName: data.clients.first_name, lastName: data.clients.last_name })
+    : null;
+
+  return { id: data.id, status: data.status, loyalty };
 }
 
 export async function updateAppointmentDeposit(id: string, input: z.infer<typeof updateAppointmentDepositSchema>) {
@@ -799,7 +830,7 @@ async function getFixedAppointmentsForAdmin() {
 
 async function getAppointmentsForAdmin(date: string) {
   if (!supabase) {
-    return demoAppointments;
+    return demoAppointments as MappedAppointment[];
   }
 
   const localDay = DateTime.fromISO(date, { zone: env.BUSINESS_TIMEZONE }).startOf('day');
@@ -841,7 +872,7 @@ async function getAppointmentsForAdmin(date: string) {
 
 async function getUpcomingAppointmentsForAdmin(date: string) {
   if (!supabase) {
-    return [];
+    return [] as MappedAppointment[];
   }
 
   const localDay = DateTime.fromISO(date, { zone: env.BUSINESS_TIMEZONE }).startOf('day');

@@ -1,7 +1,9 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { demoStaff } from '../lib/demoData.js';
+import { randomUUID } from 'node:crypto';
+import { getNextStamps, stampFor } from './loyalty.service.js';
+import { demoAppointments, demoStaff } from '../lib/demoData.js';
 import { supabase } from '../lib/supabase.js';
 import { calculateAvailability, getActiveServicesByIds } from './availability.service.js';
 import { defaultSettings, getShopSettings } from './settings.service.js';
@@ -182,7 +184,10 @@ async function bookAppointment(input: CreateAppointmentInput, mode: BookingMode)
   // El barbero que lo carga ya sabe del turno: solo se avisa en las reservas de la web.
   if (!mode.admin) {
     try {
+      const person = { firstName: input.client.firstName, lastName: input.client.lastName };
+      const loyalty = stampFor(await getNextStamps([person]), person);
       await sendNewAppointmentPush({
+        loyaltyReward: loyalty?.reward ?? null,
         clientName: `${input.client.firstName} ${input.client.lastName}`.trim(),
         startsAt: appointment.starts_at,
         staffId: input.staffId,
@@ -294,6 +299,30 @@ export async function cancelAppointment(publicCode: string) {
 function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { startsAt: string; endsAt: string; staffName: string }, mode: BookingMode) {
   const person = demoStaff.find((item) => item.id === input.staffId);
   const depositRequired = mode.admin && mode.depositRequired !== undefined ? mode.depositRequired : person?.requires_deposit !== false;
+
+  // En modo demo los turnos anotados desde el panel quedan en memoria para poder probarlos.
+  if (mode.admin) {
+    demoAppointments.push({
+      id: randomUUID(),
+      publicCode: 'DEMO1234',
+      startsAt: slot.startsAt,
+      endsAt: slot.endsAt,
+      status: 'confirmed',
+      notes: null,
+      totalDurationMinutes: 45,
+      totalPrice: input.serviceIds.length * 9500,
+      depositRequired,
+      depositAmount: depositRequired ? input.serviceIds.length * 4750 : 0,
+      depositStatus: depositRequired ? 'pending' : 'not_required',
+      clientName: `${input.client.firstName} ${input.client.lastName}`,
+      clientFirstName: input.client.firstName,
+      clientLastName: input.client.lastName,
+      clientPhone: input.client.phone,
+      staffId: input.staffId,
+      staffName: slot.staffName,
+      services: [{ name: 'Corte urbano', durationMinutes: 45, price: 9500 }]
+    });
+  }
 
   return {
     appointment: {

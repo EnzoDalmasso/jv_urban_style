@@ -108,6 +108,14 @@ export type AdminAppointment = {
     durationMinutes: number;
     price: number;
   }>;
+  // Sello que suma este corte en la tarjeta de fidelidad (solo turnos sin atender).
+  loyalty?: LoyaltyStampInfo | null;
+};
+
+export type LoyaltyStampInfo = {
+  stamp: number;
+  stamps: number;
+  reward: string | null;
 };
 
 export type AdminSummary = {

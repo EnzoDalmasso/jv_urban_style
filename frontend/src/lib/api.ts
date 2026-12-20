@@ -8,7 +8,8 @@ import type {
   LoyaltyClient,
   LoyaltyConfig,
   PublicSchedule,
-  Service
+  Service,
+  LoyaltyStampInfo
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:4000';
@@ -237,7 +238,7 @@ export async function deleteAdminFixedAppointment(pin: string, id: string) {
 }
 
 export async function updateAdminAppointmentStatus(pin: string, id: string, status: string) {
-  return adminFetch(`/api/admin/appointments/${id}/status`, pin, {
+  return adminFetch<{ appointment: { id: string; status: string; loyalty?: LoyaltyStampInfo | null } }>(`/api/admin/appointments/${id}/status`, pin, {
     method: 'PATCH',
     body: JSON.stringify({ status })
   });

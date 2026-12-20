@@ -1,4 +1,5 @@
 import {
+  Gift,
   CalendarClock,
   Pencil,
   Check,
@@ -12,7 +13,8 @@ import {
   Save,
   Scissors,
   ShieldCheck,
-  Trash2
+  Trash2,
+  X
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { GalleryManager } from '../components/admin/GalleryManager';
@@ -293,6 +295,12 @@ function AppointmentCard({
           </span>
         )}
         <small>{appointment.clientPhone}</small>
+        {appointment.loyalty && (
+          <span className={appointment.loyalty.reward ? 'loyalty-badge is-reward' : 'loyalty-badge'}>
+            Sello {appointment.loyalty.stamp} de {appointment.loyalty.stamps}
+            {appointment.loyalty.reward ? ` · ${appointment.loyalty.reward}` : ''}
+          </span>
+        )}
       </div>
       <div>
         <span>Corte: {servicesText}</span>
@@ -390,6 +398,17 @@ export function AdminPage() {
   const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loyaltyNotice, setLoyaltyNotice] = useState<{ text: string; reward: boolean } | null>(null);
+
+  // El aviso de premio queda hasta que el barbero lo cierra; el de sello común se va solo.
+  useEffect(() => {
+    if (!loyaltyNotice || loyaltyNotice.reward) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setLoyaltyNotice(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [loyaltyNotice]);
   const [saving, setSaving] = useState<string | null>(null);
   const [openPanels, setOpenPanels] = useState(defaultOpenPanels);
   const [openStaffHistory, setOpenStaffHistory] = useState<Record<string, boolean>>({});
@@ -683,8 +702,17 @@ export function AdminPage() {
 
   async function changeAppointmentStatus(id: string, status: string, whatsappUrl?: string | null) {
     const whatsappWindow = whatsappUrl ? window.open('about:blank', '_blank') : null;
+    const client = [...(summary?.appointments ?? []), ...(summary?.upcomingAppointments ?? [])].find((item) => item.id === id)?.clientName ?? 'El cliente';
     const saved = await runAdminAction(id, async () => {
-      await updateAdminAppointmentStatus(pin, id, status);
+      const { appointment } = await updateAdminAppointmentStatus(pin, id, status);
+      const loyalty = appointment.loyalty;
+
+      if (status === 'completed' && loyalty) {
+        setLoyaltyNotice(loyalty.reward
+          ? { reward: true, text: `${client} completó el sello ${loyalty.stamp} de ${loyalty.stamps}: le corresponde ${loyalty.reward}.` }
+          : { reward: false, text: `${client} sumó el sello ${loyalty.stamp} de ${loyalty.stamps} en su tarjeta.` });
+      }
+
       await reload();
     });
 
@@ -936,6 +964,16 @@ export function AdminPage() {
 
       {loading && <p className="muted">Cargando panel...</p>}
       {error && <p className="error-text">{error}</p>}
+
+      {loyaltyNotice && (
+        <div className={loyaltyNotice.reward ? 'loyalty-notice is-reward' : 'loyalty-notice'} role="status">
+          <Gift aria-hidden="true" />
+          <p>{loyaltyNotice.text}</p>
+          <button type="button" onClick={() => setLoyaltyNotice(null)} aria-label="Cerrar aviso">
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {summary && (
         <div className="admin-grid">

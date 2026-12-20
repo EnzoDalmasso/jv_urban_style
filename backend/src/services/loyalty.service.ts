@@ -236,3 +236,90 @@ export async function searchLoyaltyClients(rawQuery: unknown) {
     lastVisit: row.last_visit
   }));
 }
+
+export type LoyaltyStampInfo = {
+  stamp: number;
+  stamps: number;
+  reward: string | null;
+};
+
+type PersonName = { firstName: string; lastName: string };
+
+// Misma comparación que la función SQL: sin tildes, sin mayúsculas y con espacios simples.
+function personKey(person: PersonName) {
+  return `${person.firstName} ${person.lastName}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function toStampInfo(config: LoyaltyConfig, stamp: number): LoyaltyStampInfo {
+  return {
+    stamp,
+    stamps: config.stamps,
+    reward: config.rewards.find((reward) => reward.stamp === stamp)?.label ?? null
+  };
+}
+
+async function visitsFor(person: PersonName) {
+  if (!supabase) {
+    const demo = demoPeople.find((item) => personKey({ firstName: item.first_name, lastName: item.last_name }) === personKey(person));
+    return demo?.visits ?? DEMO_VISITS;
+  }
+
+  return countCompletedVisits(person.firstName, person.lastName);
+}
+
+// Sello que va a sumar el próximo corte de cada cliente (para avisar antes de cobrar).
+// Devuelve un mapa vacío si la tarjeta está apagada o si falla la consulta: nunca
+// bloquea el panel ni una reserva.
+export async function getNextStamps(people: PersonName[]) {
+  const result = new Map<string, LoyaltyStampInfo>();
+
+  try {
+    const config = await getLoyaltyConfig();
+
+    if (!config.enabled) {
+      return result;
+    }
+
+    const unique = new Map<string, PersonName>();
+    people
+      .filter((person) => person.firstName.trim() && person.lastName.trim())
+      .forEach((person) => unique.set(personKey(person), person));
+
+    const entries = await Promise.all([...unique].slice(0, 60).map(async ([key, person]) => {
+      const visits = await visitsFor(person);
+      return [key, toStampInfo(config, (visits % config.stamps) + 1)] as const;
+    }));
+
+    entries.forEach(([key, info]) => result.set(key, info));
+  } catch (error) {
+    console.warn('No se pudieron calcular los sellos de fidelidad.', error);
+  }
+
+  return result;
+}
+
+export function stampFor(map: Map<string, LoyaltyStampInfo>, person: PersonName) {
+  return map.get(personKey(person)) ?? null;
+}
+
+// Sello que acaba de completar un cliente (después de marcar el turno como "Vino").
+export async function getCompletedStamp(person: PersonName) {
+  try {
+    const config = await getLoyaltyConfig();
+
+    if (!config.enabled) {
+      return null;
+    }
+
+    const visits = await visitsFor(person);
+    return visits === 0 ? null : toStampInfo(config, ((visits - 1) % config.stamps) + 1);
+  } catch (error) {
+    console.warn('No se pudo calcular el sello de fidelidad.', error);
+    return null;
+  }
+}

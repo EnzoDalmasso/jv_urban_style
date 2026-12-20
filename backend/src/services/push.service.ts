@@ -29,6 +29,8 @@ type NewAppointmentPushInput = {
   staffName: string;
   services: Array<{ name: string }>;
   depositRequired: boolean;
+  // Premio de la tarjeta de fidelidad que le toca en este corte (por ejemplo "50% OFF").
+  loyaltyReward?: string | null;
 };
 
 type PushSubscriptionRow = {
@@ -118,7 +120,7 @@ export async function sendNewAppointmentPush(input: NewAppointmentPushInput) {
 
   return sendPushToSavedDevices({
     title: 'Nuevo turno solicitado',
-    body: `${input.clientName} pidio ${serviceText} con ${input.staffName} para ${startsAt}. ${input.depositRequired ? 'Pendiente de seña.' : 'Pendiente de aceptacion.'}`,
+    body: `${input.clientName} pidio ${serviceText} con ${input.staffName} para ${startsAt}. ${input.depositRequired ? 'Pendiente de seña.' : 'Pendiente de aceptacion.'}${input.loyaltyReward ? ` Este corte tiene ${input.loyaltyReward} por la tarjeta de fidelidad.` : ''}`,
     url: '/admin',
     tag: `new-appointment-${input.startsAt}`
   }, undefined, input.staffId);
