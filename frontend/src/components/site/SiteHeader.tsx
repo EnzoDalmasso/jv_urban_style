@@ -8,11 +8,11 @@ type SiteHeaderProps = {
 };
 
 const links = [
+  { id: 'horarios', label: 'Horarios' },
   { id: 'servicios', label: 'Servicios' },
   { id: 'trabajos', label: 'Trabajos' },
   { id: 'reservar', label: 'Reservar' },
-  { id: 'fidelidad', label: 'Fidelidad' },
-  { id: 'horarios', label: 'Horarios' }
+  { id: 'fidelidad', label: 'Fidelidad' }
 ];
 
 export function SiteHeader({ todayLabel }: SiteHeaderProps) {

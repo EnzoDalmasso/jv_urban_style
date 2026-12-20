@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { demoStaff } from '../lib/demoData.js';
 import { supabase } from '../lib/supabase.js';
 import { calculateAvailability, getActiveServicesByIds } from './availability.service.js';
 import { defaultSettings, getShopSettings } from './settings.service.js';
@@ -66,14 +67,16 @@ export async function createAppointment(rawInput: unknown) {
   const totalDuration = services.reduce((sum, service) => sum + Number(service.duration_minutes), 0);
   const totalPrice = services.reduce((sum, service) => sum + Number(service.price), 0);
   const settings = await getShopSettings();
-  const depositRequired = Boolean(settings.require_deposit_for_late_cancellation);
+  const staffInfo = await getStaffBookingInfo(input.staffId);
+  // La seña general es la llave maestra; cada profesional puede no pedirla.
+  const depositRequired = Boolean(settings.require_deposit_for_late_cancellation) && staffInfo.requiresDeposit;
   const depositAmount = roundMoney(totalPrice * (Number(settings.deposit_percentage) / 100));
   const cancellationCutoffAt = startsAt
     .minus({ minutes: Number(settings.cancellation_notice_minutes) })
     .toUTC()
     .toISO();
   const transfer = buildTransferDetails(settings);
-  const staffWhatsappPhone = await getStaffPhone(input.staffId);
+  const staffWhatsappPhone = staffInfo.phone;
 
   const { data: client, error: clientError } = await supabase
     .from('clients')
@@ -187,27 +190,36 @@ export async function createAppointment(rawInput: unknown) {
   };
 }
 
-// WhatsApp del profesional elegido, para que el cliente le avise del turno.
-// Si la columna todavia no existe (migracion pendiente) se usa el WhatsApp del local.
-async function getStaffPhone(staffId: string) {
+// WhatsApp del profesional elegido y si pide seña. Si las columnas todavía no existen
+// (migración pendiente) se usa el WhatsApp del local y la seña general.
+async function getStaffBookingInfo(staffId: string) {
+  const fallback = { phone: '', requiresDeposit: true };
+
   if (!supabase) {
-    return '';
+    return fallback;
   }
 
   const { data, error } = await supabase
     .from('staff')
-    .select('phone')
+    .select('phone, requires_deposit')
     .eq('id', staffId)
-    .maybeSingle<{ phone: string | null }>();
+    .maybeSingle<{ phone: string | null; requires_deposit: boolean | null }>();
 
   if (error) {
     if (!isMissingSchemaError(error)) {
-      console.warn('No se pudo obtener el WhatsApp del profesional.', error);
+      console.warn('No se pudieron obtener los datos del profesional.', error);
+      return fallback;
     }
-    return '';
+
+    const { data: legacy } = await supabase
+      .from('staff')
+      .select('phone')
+      .eq('id', staffId)
+      .maybeSingle<{ phone: string | null }>();
+    return { phone: legacy?.phone ?? '', requiresDeposit: true };
   }
 
-  return data?.phone ?? '';
+  return { phone: data?.phone ?? '', requiresDeposit: data?.requires_deposit ?? true };
 }
 
 export async function cancelAppointment(publicCode: string) {
@@ -257,6 +269,9 @@ export async function cancelAppointment(publicCode: string) {
 }
 
 function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { startsAt: string; endsAt: string; staffName: string }) {
+  const person = demoStaff.find((item) => item.id === input.staffId);
+  const depositRequired = person?.requires_deposit !== false;
+
   return {
     appointment: {
       publicCode: 'DEMO1234',
@@ -264,13 +279,13 @@ function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { sta
       endsAt: slot.endsAt,
       staffName: slot.staffName,
       totalPrice: input.serviceIds.length * 9500,
-      depositRequired: true,
-      depositAmount: input.serviceIds.length * 4750,
-      depositStatus: 'pending',
+      depositRequired,
+      depositAmount: depositRequired ? input.serviceIds.length * 4750 : 0,
+      depositStatus: depositRequired ? 'pending' : 'not_required',
       cancellationCutoffAt: DateTime.fromISO(slot.startsAt).minus({ minutes: 120 }).toUTC().toISO(),
       transfer: buildTransferDetails(defaultSettings),
       businessWhatsappPhone: defaultSettings.whatsapp_phone,
-      staffWhatsappPhone: ''
+      staffWhatsappPhone: person?.phone ?? ''
     }
   };
 }

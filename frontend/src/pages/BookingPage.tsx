@@ -186,6 +186,10 @@ export function BookingPage() {
         </section>
 
         <Reveal>
+          <HoursSection schedule={schedule} />
+        </Reveal>
+
+        <Reveal>
           <ServicesBoard services={services} loading={loadingServices} onChoose={chooseService} />
         </Reveal>
 
@@ -375,9 +379,6 @@ export function BookingPage() {
           <LoyaltySection />
         </Reveal>
 
-        <Reveal>
-          <HoursSection schedule={schedule} />
-        </Reveal>
       </main>
 
       <SiteFooter todayLabel={todayLabel} />

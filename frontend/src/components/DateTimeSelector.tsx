@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchAvailability } from '../lib/api';
+import { formatNameList } from '../lib/format';
 import type { AvailabilitySlot } from '../types';
 
 type DateTimeSelectorProps = {
@@ -263,7 +264,9 @@ export function DateTimeSelector({
               const isActive = group.startsAt === activeTime;
               const label = free.length === 0
                 ? (group.options[0].reason ?? 'Reservado')
-                : free.map((slot) => slot.staffName).join(' o ');
+                : free.length <= 2
+                  ? formatNameList(free.map((slot) => slot.staffName), 'disjunction')
+                  : `${free.length} barberos libres`;
 
               return (
                 <button

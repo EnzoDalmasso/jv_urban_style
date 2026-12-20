@@ -27,12 +27,14 @@ export const createGalleryItemSchema = z.object({
   mediaType: z.enum(['photo', 'video']),
   storagePath: mediaPathSchema,
   posterPath: posterPathSchema.nullable().optional(),
-  alt: z.string().trim().max(160).default('')
+  alt: z.string().trim().max(160).default(''),
+  staffIds: z.array(z.string().uuid()).max(10).default([])
 });
 
 export const updateGalleryItemSchema = z.object({
   alt: z.string().trim().max(160).optional(),
-  isActive: z.boolean().optional()
+  isActive: z.boolean().optional(),
+  staffIds: z.array(z.string().uuid()).max(10).optional()
 });
 
 export const reorderGallerySchema = z.object({
@@ -47,9 +49,12 @@ type GalleryRow = {
   alt: string;
   sort_order: number;
   is_active: boolean;
+  staff_ids?: string[] | null;
 };
 
-const gallerySelect = 'id, media_type, storage_path, poster_path, alt, sort_order, is_active';
+const gallerySelect = 'id, media_type, storage_path, poster_path, alt, sort_order, is_active, staff_ids';
+// Sin la columna staff_ids (migración pendiente) la galería se sigue mostrando, sin profesionales.
+const legacyGallerySelect = 'id, media_type, storage_path, poster_path, alt, sort_order, is_active';
 
 function requireSupabase() {
   if (!supabase) {
@@ -63,7 +68,14 @@ function publicUrl(path: string) {
   return requireSupabase().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-function toGalleryItem(row: GalleryRow) {
+// Nombres de todos los profesionales (también los inactivos, para trabajos viejos).
+async function getStaffNames() {
+  const { data } = await requireSupabase().from('staff').select('id, full_name');
+  return new Map((data ?? []).map((person: { id: string; full_name: string }) => [person.id, person.full_name.trim()]));
+}
+
+function toGalleryItem(row: GalleryRow, names: Map<string, string>) {
+  const staffIds = row.staff_ids ?? [];
   return {
     id: row.id,
     mediaType: row.media_type,
@@ -71,7 +83,9 @@ function toGalleryItem(row: GalleryRow) {
     posterUrl: row.poster_path ? publicUrl(row.poster_path) : null,
     alt: row.alt,
     sortOrder: row.sort_order,
-    isActive: row.is_active
+    isActive: row.is_active,
+    staffIds,
+    staffNames: staffIds.map((id) => names.get(id)).filter((name): name is string => Boolean(name))
   };
 }
 
@@ -80,17 +94,22 @@ function missingGalleryError(error: unknown) {
 }
 
 async function listRows(onlyActive: boolean) {
-  let query = requireSupabase()
-    .from('gallery_items')
-    .select(gallerySelect)
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: true });
+  const run = (select: string) => {
+    let query = requireSupabase()
+      .from('gallery_items')
+      .select(select)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
 
-  if (onlyActive) {
-    query = query.eq('is_active', true);
-  }
+    if (onlyActive) {
+      query = query.eq('is_active', true);
+    }
 
-  return query.returns<GalleryRow[]>();
+    return query.returns<GalleryRow[]>();
+  };
+
+  const result = await run(gallerySelect);
+  return result.error && isMissingSchemaError(result.error) ? run(legacyGallerySelect) : result;
 }
 
 // Publico. "configured: false" le indica al sitio que use la galeria incluida en el build.
@@ -109,7 +128,8 @@ export async function listPublicGallery() {
     throw new HttpError(502, 'No se pudo obtener la galería.', error);
   }
 
-  return { configured: true, items: (data ?? []).map(toGalleryItem) };
+  const names = await getStaffNames();
+  return { configured: true, items: (data ?? []).map((row) => toGalleryItem(row, names)) };
 }
 
 export async function listAdminGallery() {
@@ -119,7 +139,8 @@ export async function listAdminGallery() {
     throw isMissingSchemaError(error) ? missingGalleryError(error) : new HttpError(502, 'No se pudo obtener la galería.', error);
   }
 
-  return (data ?? []).map(toGalleryItem);
+  const names = await getStaffNames();
+  return (data ?? []).map((row) => toGalleryItem(row, names));
 }
 
 export async function createUploadUrl(rawInput: unknown) {
@@ -186,6 +207,7 @@ export async function createGalleryItem(rawInput: unknown) {
       storage_path: input.storagePath,
       poster_path: input.posterPath ?? null,
       alt: input.alt,
+      staff_ids: input.staffIds,
       sort_order: (last?.sort_order ?? -1) + 1
     })
     .select(gallerySelect)
@@ -195,7 +217,7 @@ export async function createGalleryItem(rawInput: unknown) {
     throw new HttpError(502, 'No se pudo guardar el archivo en la galería.', error);
   }
 
-  return toGalleryItem(data);
+  return toGalleryItem(data, await getStaffNames());
 }
 
 export async function updateGalleryItem(id: string, rawInput: unknown) {
@@ -203,7 +225,8 @@ export async function updateGalleryItem(id: string, rawInput: unknown) {
   const input = updateGalleryItemSchema.parse(rawInput);
   const patch = {
     ...(input.alt !== undefined ? { alt: input.alt } : {}),
-    ...(input.isActive !== undefined ? { is_active: input.isActive } : {})
+    ...(input.isActive !== undefined ? { is_active: input.isActive } : {}),
+    ...(input.staffIds !== undefined ? { staff_ids: input.staffIds } : {})
   };
 
   const { data, error } = await requireSupabase()
@@ -217,7 +240,7 @@ export async function updateGalleryItem(id: string, rawInput: unknown) {
     throw new HttpError(502, 'No se pudo actualizar el archivo.', error);
   }
 
-  return toGalleryItem(data);
+  return toGalleryItem(data, await getStaffNames());
 }
 
 export async function reorderGallery(rawInput: unknown) {

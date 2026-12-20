@@ -1,13 +1,5 @@
+// Nombre visible de un profesional. Antes tenía reemplazos fijos para nombres viejos de la
+// base (que renombraban a cualquier "Nico" o "Lara" nuevo); ahora se muestra el nombre tal cual.
 export function normalizeStaffName(name: string) {
-  const normalized = name.trim().toLowerCase();
-
-  if (normalized.includes('nico')) {
-    return 'Joel';
-  }
-
-  if (normalized.includes('lara')) {
-    return 'Gino';
-  }
-
-  return name;
+  return name.trim();
 }

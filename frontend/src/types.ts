@@ -30,6 +30,7 @@ export type Staff = {
   full_name: string;
   role?: string;
   phone?: string;
+  requires_deposit?: boolean;
   timezone: string;
   is_active?: boolean;
 };
@@ -151,6 +152,8 @@ export type GalleryEntry = {
   alt: string;
   sortOrder: number;
   isActive: boolean;
+  staffIds?: string[];
+  staffNames?: string[];
 };
 
 export type LoyaltyReward = {

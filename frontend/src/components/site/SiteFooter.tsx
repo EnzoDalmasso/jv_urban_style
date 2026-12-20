@@ -14,11 +14,11 @@ export function SiteFooter({ todayLabel }: SiteFooterProps) {
         </div>
 
         <nav className="site-footer-nav" aria-label="Secciones">
+          <a href="#horarios">Horarios</a>
           <a href="#servicios">Servicios</a>
           <a href="#trabajos">Trabajos</a>
           <a href="#reservar">Reservar</a>
           <a href="#fidelidad">Fidelidad</a>
-          <a href="#horarios">Horarios</a>
         </nav>
 
         <div className="site-footer-legal">

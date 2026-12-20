@@ -11,13 +11,14 @@ import {
 } from '../../lib/api';
 import { bundledGallery } from '../../lib/gallery';
 import { type PreparedUpload, prepareUpload } from '../../lib/media';
-import type { GalleryEntry } from '../../types';
+import type { GalleryEntry, Staff } from '../../types';
 
 type GalleryManagerProps = {
   pin: string;
+  staff: Staff[];
 };
 
-async function uploadPrepared(pin: string, prepared: PreparedUpload, alt: string) {
+async function uploadPrepared(pin: string, prepared: PreparedUpload, alt: string, staffIds: string[]) {
   const media = await requestGalleryUploadUrl(pin, {
     kind: prepared.mediaType,
     contentType: prepared.file.type,
@@ -41,7 +42,8 @@ async function uploadPrepared(pin: string, prepared: PreparedUpload, alt: string
     mediaType: prepared.mediaType,
     storagePath: media.path,
     posterPath,
-    alt
+    alt,
+    staffIds
   });
   return item;
 }
@@ -56,7 +58,9 @@ async function fetchBlob(url: string) {
   return response.blob();
 }
 
-export function GalleryManager({ pin }: GalleryManagerProps) {
+export function GalleryManager({ pin, staff }: GalleryManagerProps) {
+  const activeStaff = staff.filter((person) => person.is_active !== false);
+  const [uploadStaffIds, setUploadStaffIds] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<GalleryEntry[] | null>(null);
   const [files, setFiles] = useState<File[]>([]);
@@ -84,7 +88,7 @@ export function GalleryManager({ pin }: GalleryManagerProps) {
     setError(null);
   }
 
-  async function runUploads(jobs: Array<{ label: string; prepare: () => Promise<PreparedUpload>; alt: string }>) {
+  async function runUploads(jobs: Array<{ label: string; prepare: () => Promise<PreparedUpload>; alt: string; staffIds: string[] }>) {
     setError(null);
     setNotice(null);
     let uploaded = 0;
@@ -92,7 +96,7 @@ export function GalleryManager({ pin }: GalleryManagerProps) {
     try {
       for (const [index, job] of jobs.entries()) {
         setProgress(`Subiendo ${index + 1} de ${jobs.length}: ${job.label}`);
-        const item = await uploadPrepared(pin, await job.prepare(), job.alt);
+        const item = await uploadPrepared(pin, await job.prepare(), job.alt, job.staffIds);
         setItems((current) => [...(current ?? []), item]);
         uploaded += 1;
       }
@@ -120,13 +124,15 @@ export function GalleryManager({ pin }: GalleryManagerProps) {
     const ok = await runUploads(files.map((file) => ({
       label: file.name,
       prepare: () => prepareUpload(file),
-      alt: alt.trim()
+      alt: alt.trim(),
+      staffIds: uploadStaffIds
     })));
 
     if (ok) {
       form.reset();
       setFiles([]);
       setAlt('');
+      setUploadStaffIds([]);
     }
   }
 
@@ -134,6 +140,7 @@ export function GalleryManager({ pin }: GalleryManagerProps) {
     await runUploads(bundledGallery.map((item, index) => ({
       label: `${item.type === 'video' ? 'video' : 'foto'} ${index + 1}`,
       alt: item.alt,
+      staffIds: [],
       prepare: async () => ({
         mediaType: item.type,
         file: await fetchBlob(item.src),
@@ -171,6 +178,16 @@ export function GalleryManager({ pin }: GalleryManagerProps) {
       const { item: updated } = await updateAdminGalleryItem(pin, item.id, { alt: draft.trim() });
       replaceItem(updated);
       setAltDrafts(({ [item.id]: _saved, ...rest }) => rest);
+    });
+  }
+
+  function toggleItemStaff(item: GalleryEntry, staffId: string) {
+    const current = item.staffIds ?? [];
+    const staffIds = current.includes(staffId) ? current.filter((id) => id !== staffId) : [...current, staffId];
+
+    void runItemAction(item.id, async () => {
+      const { item: updated } = await updateAdminGalleryItem(pin, item.id, { staffIds });
+      replaceItem(updated);
     });
   }
 
@@ -256,6 +273,27 @@ export function GalleryManager({ pin }: GalleryManagerProps) {
                   disabled={uploading}
                 />
               </label>
+              {activeStaff.length > 0 && (
+                <fieldset className="gallery-staff-picker" disabled={uploading}>
+                  <legend>¿Quién hizo el trabajo?</legend>
+                  <div className="gallery-staff-chips">
+                    {activeStaff.map((person) => {
+                      const selected = uploadStaffIds.includes(person.id);
+                      return (
+                        <button
+                          key={person.id}
+                          type="button"
+                          className={selected ? 'gallery-staff-chip is-selected' : 'gallery-staff-chip'}
+                          aria-pressed={selected}
+                          onClick={() => setUploadStaffIds((current) => selected ? current.filter((id) => id !== person.id) : [...current, person.id])}
+                        >
+                          {person.full_name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+              )}
               <button className="primary-cta" type="submit" disabled={uploading || files.length === 0}>
                 {uploading ? <Loader2 className="gallery-spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
                 {uploading ? 'Subiendo…' : 'Subir a la galería'}
@@ -320,6 +358,26 @@ export function GalleryManager({ pin }: GalleryManagerProps) {
                         disabled={busy}
                       />
                     </label>
+
+                    {activeStaff.length > 0 && (
+                      <div className="gallery-staff-chips is-compact" role="group" aria-label="Quién hizo el trabajo">
+                        {activeStaff.map((person) => {
+                          const selected = (item.staffIds ?? []).includes(person.id);
+                          return (
+                            <button
+                              key={person.id}
+                              type="button"
+                              className={selected ? 'gallery-staff-chip is-selected' : 'gallery-staff-chip'}
+                              aria-pressed={selected}
+                              disabled={busy}
+                              onClick={() => toggleItemStaff(item, person.id)}
+                            >
+                              {person.full_name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     <div className="gallery-admin-actions">
                       <button className="icon-button" type="button" onClick={() => move(item, -1)} disabled={busy || index === 0} aria-label="Mover antes" title="Mover antes">

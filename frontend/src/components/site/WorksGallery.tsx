@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
 import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react';
+import { formatNameList } from '../../lib/format';
 import type { GalleryItem } from '../../lib/gallery';
 
 function prefersReducedMotion() {
@@ -36,7 +37,12 @@ function GalleryTile({ item, onOpen }: GalleryTileProps) {
 
   return (
     <li>
-      <button className="works-tile" type="button" onClick={onOpen} aria-label={`Ver en grande: ${item.alt}`}>
+      <button
+        className="works-tile"
+        type="button"
+        onClick={onOpen}
+        aria-label={`Ver en grande: ${item.alt}${item.staffNames.length > 0 ? `, por ${formatNameList(item.staffNames)}` : ''}`}
+      >
         {item.type === 'photo' ? (
           <img src={item.src} alt="" loading="lazy" decoding="async" width={720} height={960} />
         ) : (
@@ -56,6 +62,9 @@ function GalleryTile({ item, onOpen }: GalleryTileProps) {
               Video
             </span>
           </>
+        )}
+        {item.staffNames.length > 0 && (
+          <span className="works-tile-staff">Por {formatNameList(item.staffNames)}</span>
         )}
       </button>
     </li>
@@ -166,7 +175,10 @@ export function WorksGallery({ items }: WorksGalleryProps) {
           <ChevronRight aria-hidden="true" />
         </button>
         {openIndex !== null && (
-          <p className="works-viewer-count">{openIndex + 1} de {items.length}</p>
+          <p className="works-viewer-count">
+            {openItem?.staffNames.length ? `Por ${formatNameList(openItem.staffNames)} · ` : ''}
+            {openIndex + 1} de {items.length}
+          </p>
         )}
       </dialog>
     </section>

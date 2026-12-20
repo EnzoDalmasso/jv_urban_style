@@ -658,6 +658,23 @@ body.site-menu-open {
   fill: currentColor;
 }
 
+.works-tile-staff {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  max-width: calc(100% - 24px);
+  overflow: hidden;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(23, 17, 13, 0.72);
+  backdrop-filter: blur(6px);
+  color: var(--bone);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Visor en grande */
 
 body:has(.works-viewer[open]) {

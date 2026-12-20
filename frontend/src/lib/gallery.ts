@@ -15,18 +15,19 @@ export type GalleryItem = {
   src: string;
   poster: string | null;
   alt: string;
+  staffNames: string[];
 };
 
 // Galeria incluida en el build. Se muestra mientras Supabase no tenga la galeria
 // configurada, y el panel admin la puede importar a Supabase con un boton.
 export const bundledGallery: GalleryItem[] = [
-  { type: 'video', src: video1, poster: video1Poster, alt: 'Video de un corte con fade y flequillo texturizado' },
-  { type: 'photo', src: trabajo1, poster: null, alt: 'Corte con fade bajo y flequillo texturizado' },
-  { type: 'photo', src: trabajo3, poster: null, alt: 'Corte con decoloración platinada y fade' },
-  { type: 'video', src: video3, poster: video3Poster, alt: 'Video de un corte con rulos y fade' },
-  { type: 'photo', src: trabajo2, poster: null, alt: 'Corte con fade y flequillo, vista lateral' },
-  { type: 'photo', src: trabajo4, poster: null, alt: 'Corte con fade alto y flequillo recto' },
-  { type: 'video', src: video2, poster: video2Poster, alt: 'Video de un corte visto desde la nuca' }
+  { type: 'video', src: video1, poster: video1Poster, alt: 'Video de un corte con fade y flequillo texturizado', staffNames: [] },
+  { type: 'photo', src: trabajo1, poster: null, alt: 'Corte con fade bajo y flequillo texturizado', staffNames: [] },
+  { type: 'photo', src: trabajo3, poster: null, alt: 'Corte con decoloración platinada y fade', staffNames: [] },
+  { type: 'video', src: video3, poster: video3Poster, alt: 'Video de un corte con rulos y fade', staffNames: [] },
+  { type: 'photo', src: trabajo2, poster: null, alt: 'Corte con fade y flequillo, vista lateral', staffNames: [] },
+  { type: 'photo', src: trabajo4, poster: null, alt: 'Corte con fade alto y flequillo recto', staffNames: [] },
+  { type: 'video', src: video2, poster: video2Poster, alt: 'Video de un corte visto desde la nuca', staffNames: [] }
 ];
 
 export function fromGalleryEntries(entries: GalleryEntry[]): GalleryItem[] {
@@ -34,6 +35,7 @@ export function fromGalleryEntries(entries: GalleryEntry[]): GalleryItem[] {
     type: entry.mediaType,
     src: entry.url,
     poster: entry.posterUrl,
-    alt: entry.alt || (entry.mediaType === 'video' ? 'Video de un trabajo de la barbería' : 'Trabajo de la barbería')
+    alt: entry.alt || (entry.mediaType === 'video' ? 'Video de un trabajo de la barbería' : 'Trabajo de la barbería'),
+    staffNames: entry.staffNames ?? []
   }));
 }

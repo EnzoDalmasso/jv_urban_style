@@ -48,6 +48,7 @@ export const updateStaffSchema = z.object({
   fullName: z.string().trim().min(2).max(80).optional(),
   role: z.string().trim().min(2).max(40).optional(),
   phone: z.string().trim().max(25).regex(/^[\d\s+()-]*$/, 'El teléfono solo puede tener números.').optional(),
+  requiresDeposit: z.boolean().optional(),
   isActive: z.boolean().optional()
 });
 
@@ -313,6 +314,7 @@ export async function updateStaff(id: string, input: z.infer<typeof updateStaffS
     full_name: parsed.fullName,
     role: parsed.role,
     phone: parsed.phone,
+    requires_deposit: parsed.requiresDeposit,
     is_active: parsed.isActive
   });
 
@@ -330,7 +332,7 @@ export async function updateStaff(id: string, input: z.infer<typeof updateStaffS
     .from('staff')
     .update(payload)
     .eq('id', staffId)
-    .select('id, full_name, role, phone, timezone, is_active')
+    .select('id, full_name, role, phone, requires_deposit, timezone, is_active')
     .single();
 
   if (error) {
@@ -349,6 +351,7 @@ export async function createStaff(input: z.infer<typeof createStaffSchema>) {
       full_name: parsed.fullName,
       role: parsed.role,
       phone: parsed.phone,
+      requires_deposit: true,
       timezone: env.BUSINESS_TIMEZONE,
       is_active: true
     };
@@ -365,7 +368,7 @@ export async function createStaff(input: z.infer<typeof createStaffSchema>) {
       timezone: env.BUSINESS_TIMEZONE,
       is_active: true
     })
-    .select('id, full_name, role, phone, timezone, is_active')
+    .select('id, full_name, role, phone, requires_deposit, timezone, is_active')
     .single();
 
   if (error || !staff) {
@@ -391,7 +394,7 @@ export async function deactivateStaff(id: string) {
     .from('staff')
     .update({ is_active: false })
     .eq('id', staffId)
-    .select('id, full_name, role, phone, timezone, is_active')
+    .select('id, full_name, role, phone, requires_deposit, timezone, is_active')
     .single();
 
   if (error) {
@@ -722,7 +725,7 @@ async function getStaffForAdmin() {
 
   const { data, error } = await supabase
     .from('staff')
-    .select('id, full_name, role, phone, timezone, is_active')
+    .select('id, full_name, role, phone, requires_deposit, timezone, is_active')
     .eq('is_active', true)
     .order('full_name', { ascending: true });
 
@@ -730,7 +733,7 @@ async function getStaffForAdmin() {
     throw new HttpError(502, 'No se pudieron obtener los profesionales.', error);
   }
 
-  return dedupeStaffRows(data ?? []);
+  return data ?? [];
 }
 
 async function getBusinessHoursForAdmin() {
@@ -1044,19 +1047,3 @@ async function getNextServiceSortOrder() {
   return Number(data?.sort_order ?? 0) + 1;
 }
 
-function dedupeStaffRows(staff: Array<{ id: string; full_name: string; role?: string; phone?: string; timezone: string; is_active?: boolean }>) {
-  const seen = new Set<string>();
-  const result: typeof staff = [];
-
-  for (const person of staff) {
-    const displayName = normalizeStaffName(person.full_name);
-    const key = displayName.trim().toLowerCase();
-
-    if (!seen.has(key)) {
-      seen.add(key);
-      result.push({ ...person, full_name: displayName });
-    }
-  }
-
-  return result;
-}

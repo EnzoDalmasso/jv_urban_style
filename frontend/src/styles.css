@@ -577,6 +577,26 @@ select option {
   line-height: 1.1;
 }
 
+.deposit-staff-hint {
+  margin: 0 0 10px;
+  font-size: 0.875rem;
+}
+
+.deposit-staff-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.deposit-staff-option {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--espresso);
+}
+
 .transfer-settings {
   margin-bottom: 14px;
 }
@@ -949,6 +969,54 @@ select option {
   to {
     transform: rotate(360deg);
   }
+}
+
+.gallery-staff-picker {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gallery-staff-picker legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--smoke);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.gallery-staff-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gallery-staff-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--espresso);
+  color: var(--bone);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.gallery-staff-chip:hover:not(:disabled) {
+  border-color: var(--brass);
+}
+
+.gallery-staff-chip.is-selected {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--brass-ink);
+}
+
+.gallery-staff-chips.is-compact .gallery-staff-chip {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.8125rem;
 }
 
 .gallery-empty {

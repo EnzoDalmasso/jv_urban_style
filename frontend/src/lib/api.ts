@@ -141,6 +141,7 @@ export async function updateAdminStaff(pin: string, staffId: string, payload: {
   fullName?: string;
   role?: string;
   phone?: string;
+  requiresDeposit?: boolean;
   isActive?: boolean;
 }) {
   return adminFetch(`/api/admin/staff/${staffId}`, pin, {
@@ -318,6 +319,7 @@ export async function createAdminGalleryItem(pin: string, payload: {
   storagePath: string;
   posterPath?: string | null;
   alt: string;
+  staffIds?: string[];
 }) {
   return adminFetch<{ item: GalleryEntry }>('/api/admin/gallery', pin, {
     method: 'POST',
@@ -325,7 +327,7 @@ export async function createAdminGalleryItem(pin: string, payload: {
   });
 }
 
-export async function updateAdminGalleryItem(pin: string, id: string, payload: { alt?: string; isActive?: boolean }) {
+export async function updateAdminGalleryItem(pin: string, id: string, payload: { alt?: string; isActive?: boolean; staffIds?: string[] }) {
   return adminFetch<{ item: GalleryEntry }>(`/api/admin/gallery/${id}`, pin, {
     method: 'PATCH',
     body: JSON.stringify(payload)

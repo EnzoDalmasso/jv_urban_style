@@ -548,6 +548,19 @@ export function AdminPage() {
     });
   }
 
+  async function toggleStaffDeposit(person: Staff, requiresDeposit: boolean) {
+    patchSummary({
+      staff: summary?.staff.map((item) => item.id === person.id ? { ...item, requires_deposit: requiresDeposit } : item)
+    });
+    const saved = await runAdminAction(`deposit-staff-${person.id}`, async () => {
+      await updateAdminStaff(pin, person.id, { requiresDeposit });
+    });
+
+    if (!saved) {
+      await reload();
+    }
+  }
+
   async function addStaff() {
     setOpenPanels((current) => ({ ...current, staff: true }));
     await runAdminAction('new-staff', async () => {
@@ -1174,6 +1187,26 @@ export function AdminPage() {
             </div>
 
             <div className="settings-subheading">
+              <h3>Seña por barbero</h3>
+            </div>
+            <p className="muted deposit-staff-hint">
+              Elegí quién pide seña. Solo se aplica cuando <strong>Pedir seña</strong> está activado y guardado.
+            </p>
+            <div className="deposit-staff-list">
+              {summary.staff.filter((person) => person.is_active !== false).map((person) => (
+                <label className="checkbox-row deposit-staff-option" key={person.id}>
+                  <input
+                    type="checkbox"
+                    checked={person.requires_deposit !== false}
+                    disabled={saving === `deposit-staff-${person.id}`}
+                    onChange={(event) => toggleStaffDeposit(person, event.target.checked)}
+                  />
+                  {person.full_name} pide seña
+                </label>
+              ))}
+            </div>
+
+            <div className="settings-subheading">
               <h3>Datos de transferencia</h3>
             </div>
 
@@ -1714,7 +1747,7 @@ export function AdminPage() {
 
           <LoyaltyManager pin={pin} />
 
-          <GalleryManager pin={pin} />
+          <GalleryManager pin={pin} staff={summary.staff} />
         </div>
       )}
     </main>

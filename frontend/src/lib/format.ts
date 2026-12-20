@@ -27,3 +27,14 @@ export function formatLongDate(value: string) {
     month: 'long'
   }).format(new Date(value));
 }
+
+// "Joel", "Joel y Facu", "Joel, Facu y Gino" (o con "o" para alternativas).
+export function formatNameList(names: string[], type: 'conjunction' | 'disjunction' = 'conjunction') {
+  if (names.length <= 1) {
+    return names[0] ?? '';
+  }
+
+  const last = names[names.length - 1];
+  const word = type === 'conjunction' ? ' y ' : ' o ';
+  return `${names.slice(0, -1).join(', ')}${word}${last}`;
+}

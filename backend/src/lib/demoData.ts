@@ -39,6 +39,7 @@ export const demoStaff = [
     full_name: 'Joel',
     role: 'barber',
     phone: '',
+    requires_deposit: true,
     timezone: 'America/Argentina/Buenos_Aires'
   },
   {
@@ -46,6 +47,7 @@ export const demoStaff = [
     full_name: 'Gino',
     role: 'barber',
     phone: '',
+    requires_deposit: true,
     timezone: 'America/Argentina/Buenos_Aires'
   }
 ];
