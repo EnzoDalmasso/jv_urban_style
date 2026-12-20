@@ -1,7 +1,7 @@
 {
-  "name": "JV Urban Style Admin",
+  "name": "Urban Style Admin",
   "short_name": "JV Admin",
-  "description": "Panel del dueño para JV Urban Style Barbería.",
+  "description": "Panel del dueño para Urban Style Barbería.",
   "id": "/admin",
   "start_url": "/admin",
   "scope": "/admin",

@@ -4,6 +4,7 @@ import heroImage from '../assets/barbershop-lounge-hero.webp';
 import { DateTimeSelector } from '../components/DateTimeSelector';
 import { BookingStep } from '../components/site/BookingStep';
 import { HoursSection } from '../components/site/HoursSection';
+import { LoyaltySection } from '../components/site/LoyaltySection';
 import { Reveal } from '../components/site/Reveal';
 import { ServicesBoard } from '../components/site/ServicesBoard';
 import { SiteFooter } from '../components/site/SiteFooter';
@@ -14,20 +15,11 @@ import { formatAppointmentDateTime, formatLongDate, formatPrice } from '../lib/f
 import { bundledGallery, fromGalleryEntries, type GalleryItem } from '../lib/gallery';
 import { describeToday } from '../lib/schedule';
 import { scrollToSection } from '../lib/scroll';
+import { buildWhatsappUrl } from '../lib/whatsapp';
 import type { AvailabilitySlot, CreateAppointmentResponse, PublicSchedule, Service } from '../types';
 import '../site.css';
 
 type BookingStepNumber = 1 | 2 | 3;
-
-function buildWhatsappUrl(phone: string | undefined, message: string) {
-  const normalizedPhone = (phone ?? '').replace(/\D/g, '');
-
-  if (!normalizedPhone) {
-    return null;
-  }
-
-  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
-}
 
 export function BookingPage() {
   const [services, setServices] = useState<Service[]>([]);
@@ -41,22 +33,22 @@ export function BookingPage() {
   const [schedule, setSchedule] = useState<PublicSchedule | null>(null);
   const [openStep, setOpenStep] = useState<BookingStepNumber>(1);
   const [gallery, setGallery] = useState<GalleryItem[] | null>(null);
+  const [booked, setBooked] = useState<{ clientName: string; serviceName: string } | null>(null);
   const transferDetails = confirmation?.transfer ?? {
-    holder: 'JV Urban Style Barbería',
+    holder: 'Urban Style Barbería',
     alias: 'JVURBANSTYLE',
     cbu: 'Configurar en admin'
   };
+  // El aviso va al WhatsApp del barbero elegido; si no tiene uno cargado, al del local.
+  const notifyPhone = confirmation?.staffWhatsappPhone || confirmation?.businessWhatsappPhone;
+  const bookingSummary = confirmation && booked
+    ? `Hola ${confirmation.staffName}, soy ${booked.clientName}. Reservé un turno de ${booked.serviceName} con vos para el ${formatAppointmentDateTime(confirmation.startsAt)}.`
+    : '';
   const proofWhatsappUrl = confirmation?.depositRequired
-    ? buildWhatsappUrl(
-        confirmation.businessWhatsappPhone,
-        'Hola JV Urban Style, ya reservé mi turno. Envío el comprobante de la seña.'
-      )
+    ? buildWhatsappUrl(notifyPhone, `${bookingSummary} Te envío el comprobante de la seña.`)
     : null;
   const appointmentRequestWhatsappUrl = confirmation && !confirmation.depositRequired
-    ? buildWhatsappUrl(
-        confirmation.businessWhatsappPhone,
-        `Hola JV Urban Style, ya reservé un turno para el ${formatAppointmentDateTime(confirmation.startsAt)}. Queda pendiente de aceptación del dueño.`
-      )
+    ? buildWhatsappUrl(notifyPhone, `${bookingSummary} Queda pendiente de tu confirmación.`)
     : null;
 
   useEffect(() => {
@@ -138,6 +130,10 @@ export function BookingPage() {
         }
       });
 
+      setBooked({
+        clientName: `${String(formData.get('firstName') ?? '')} ${String(formData.get('lastName') ?? '')}`.trim(),
+        serviceName: selectedService?.name ?? 'corte'
+      });
       setConfirmation(response.appointment);
       setSelectedSlot(undefined);
       setAvailabilityRefreshToken((current) => current + 1);
@@ -320,13 +316,13 @@ export function BookingPage() {
                       {proofWhatsappUrl && (
                         <a className="site-button" href={proofWhatsappUrl} target="_blank" rel="noreferrer">
                           <MessageCircle aria-hidden="true" />
-                          Enviar comprobante por WhatsApp
+                          Enviar comprobante a {confirmation.staffName}
                         </a>
                       )}
                       {appointmentRequestWhatsappUrl && (
                         <a className="site-button" href={appointmentRequestWhatsappUrl} target="_blank" rel="noreferrer">
                           <MessageCircle aria-hidden="true" />
-                          Avisar al local por WhatsApp
+                          Avisarle a {confirmation.staffName} por WhatsApp
                         </a>
                       )}
                       <button className="site-button site-button-ghost" type="button" onClick={startNewBooking}>
@@ -342,6 +338,11 @@ export function BookingPage() {
                         {selectedSlot.staffName}
                       </p>
                     )}
+
+                    <p className="booking-form-hint">
+                      Poné los datos de quien se va a cortar. Si reservás para otra persona, usá su nombre: los
+                      sellos de la tarjeta de fidelidad son por persona.
+                    </p>
 
                     <div className="booking-form-fields">
                       <label>
@@ -369,6 +370,10 @@ export function BookingPage() {
             </div>
           </div>
         </section>
+
+        <Reveal>
+          <LoyaltySection />
+        </Reveal>
 
         <Reveal>
           <HoursSection schedule={schedule} />

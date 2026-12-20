@@ -29,6 +29,7 @@ export type Staff = {
   id: string;
   full_name: string;
   role?: string;
+  phone?: string;
   timezone: string;
   is_active?: boolean;
 };
@@ -96,6 +97,8 @@ export type AdminAppointment = {
   depositAmount: number;
   depositStatus: string;
   clientName: string;
+  clientFirstName?: string;
+  clientLastName?: string;
   clientPhone: string;
   staffId: string;
   staffName: string;
@@ -129,6 +132,7 @@ export type CreateAppointmentResponse = {
     depositStatus: string;
     cancellationCutoffAt: string | null;
     businessWhatsappPhone?: string;
+    staffWhatsappPhone?: string;
     transfer: {
       holder: string;
       alias: string;
@@ -147,4 +151,20 @@ export type GalleryEntry = {
   alt: string;
   sortOrder: number;
   isActive: boolean;
+};
+
+export type LoyaltyReward = {
+  stamp: number;
+  label: string;
+};
+
+export type LoyaltyConfig = {
+  enabled: boolean;
+  stamps: number;
+  rewards: LoyaltyReward[];
+};
+
+export type LoyaltyCard = LoyaltyConfig & {
+  visits: number;
+  stamped: number;
 };

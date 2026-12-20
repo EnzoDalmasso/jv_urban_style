@@ -11,6 +11,7 @@ import {
   getAdminSummary,
   saveBusinessHours,
   saveSpecialHours,
+  updateAppointmentClient,
   updateAppointmentDeposit,
   updateAppointmentStatus,
   updateFixedAppointment,
@@ -125,4 +126,10 @@ export async function postPushSubscription(req: Request, res: Response) {
 export async function postPushTest(req: Request, res: Response) {
   const result = await sendTestPushToSubscription(req.body);
   res.json(result);
+}
+
+export async function patchAppointmentClient(req: Request, res: Response) {
+  const params = z.object({ id: z.string().uuid() }).parse(req.params);
+  const appointment = await updateAppointmentClient(params.id, req.body);
+  res.json({ appointment });
 }

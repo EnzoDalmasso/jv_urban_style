@@ -16,7 +16,7 @@ export const defaultSettings: ShopSettings = {
   cancellation_notice_minutes: 120,
   deposit_percentage: 50,
   require_deposit_for_late_cancellation: true,
-  transfer_holder: 'JV Urban Style Barberia',
+  transfer_holder: 'Urban Style Barberia',
   transfer_alias: 'JVURBANSTYLE',
   transfer_cbu: 'Configurar en admin',
   whatsapp_phone: ''

@@ -38,12 +38,14 @@ export const demoStaff = [
     id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     full_name: 'Joel',
     role: 'barber',
+    phone: '',
     timezone: 'America/Argentina/Buenos_Aires'
   },
   {
     id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
     full_name: 'Gino',
     role: 'barber',
+    phone: '',
     timezone: 'America/Argentina/Buenos_Aires'
   }
 ];
@@ -52,7 +54,7 @@ export const demoSettings = {
   cancellation_notice_minutes: 120,
   deposit_percentage: 50,
   require_deposit_for_late_cancellation: true,
-  transfer_holder: 'JV Urban Style Barberia',
+  transfer_holder: 'Urban Style Barberia',
   transfer_alias: 'JVURBANSTYLE',
   transfer_cbu: 'Configurar en admin',
   whatsapp_phone: ''

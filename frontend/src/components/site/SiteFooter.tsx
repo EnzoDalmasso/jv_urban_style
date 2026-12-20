@@ -17,11 +17,12 @@ export function SiteFooter({ todayLabel }: SiteFooterProps) {
           <a href="#servicios">Servicios</a>
           <a href="#trabajos">Trabajos</a>
           <a href="#reservar">Reservar</a>
+          <a href="#fidelidad">Fidelidad</a>
           <a href="#horarios">Horarios</a>
         </nav>
 
         <div className="site-footer-legal">
-          <span>© 2026 JV Urban Style Barbería. Todos los derechos reservados.</span>
+          <span>© 2026 Urban Style Barbería. Todos los derechos reservados.</span>
           <span>
             Desarrollado por{' '}
             <a href="https://porfolio-enzo-dalmasso.vercel.app/#projects" target="_blank" rel="noreferrer">

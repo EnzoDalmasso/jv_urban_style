@@ -57,7 +57,7 @@ create table if not exists public.shop_settings (
   cancellation_notice_minutes integer not null default 120 check (cancellation_notice_minutes >= 0),
   deposit_percentage numeric(5,2) not null default 50 check (deposit_percentage >= 0 and deposit_percentage <= 100),
   require_deposit_for_late_cancellation boolean not null default true,
-  transfer_holder text not null default 'JV Urban Style Barberia',
+  transfer_holder text not null default 'Urban Style Barberia',
   transfer_alias text not null default 'JVURBANSTYLE',
   transfer_cbu text not null default 'Configurar en admin',
   whatsapp_phone text not null default '',
@@ -328,3 +328,44 @@ on conflict (id) do update set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
+
+-- Telefono de profesionales y tarjeta de fidelidad
+-- WhatsApp de cada profesional: al reservar, el cliente le avisa al barbero que eligio.
+alter table public.staff
+  add column if not exists phone text not null default '';
+
+-- Tarjeta de fidelidad: cada turno marcado como "Vino" suma un sello.
+-- loyalty_rewards: premios por numero de sello, por ejemplo [{"stamp":5,"label":"50% OFF"}].
+alter table public.shop_settings
+  add column if not exists loyalty_enabled boolean not null default true,
+  add column if not exists loyalty_stamps integer not null default 10,
+  add column if not exists loyalty_rewards jsonb not null
+    default '[{"stamp": 5, "label": "50% OFF"}, {"stamp": 10, "label": "GRATIS"}]'::jsonb;
+
+alter table public.shop_settings
+  drop constraint if exists shop_settings_loyalty_stamps_range;
+alter table public.shop_settings
+  add constraint shop_settings_loyalty_stamps_range check (loyalty_stamps between 2 and 30);
+
+-- Visitas de una persona para la tarjeta: compara nombre y apellido sin distinguir tildes,
+-- mayusculas ni espacios de mas ("Agustin" = "Agustín"). Solo la usa el backend (service role).
+create extension if not exists unaccent with schema extensions;
+
+create or replace function public.loyalty_visits(p_first_name text, p_last_name text)
+returns integer
+language sql
+stable
+security definer
+set search_path = public, extensions
+as $$
+  select count(*)::integer
+  from public.appointments appointment
+  join public.clients client on client.id = appointment.client_id
+  where appointment.status = 'completed'
+    and lower(unaccent(regexp_replace(trim(client.first_name), '\s+', ' ', 'g')))
+      = lower(unaccent(regexp_replace(trim(p_first_name), '\s+', ' ', 'g')))
+    and lower(unaccent(regexp_replace(trim(client.last_name), '\s+', ' ', 'g')))
+      = lower(unaccent(regexp_replace(trim(p_last_name), '\s+', ' ', 'g')));
+$$;
+
+revoke all on function public.loyalty_visits(text, text) from public, anon, authenticated;

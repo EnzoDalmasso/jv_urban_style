@@ -10,7 +10,7 @@ export function BrandLogo({ className }: BrandLogoProps) {
     <img
       className={['brand-logo', className].filter(Boolean).join(' ')}
       src={logoFull}
-      alt="JV Urban Style Barber, desde 2007"
+      alt="Urban Style Barber, desde 2007"
       width={640}
       height={515}
     />

@@ -47,12 +47,14 @@ export const createServiceSchema = z.object({
 export const updateStaffSchema = z.object({
   fullName: z.string().trim().min(2).max(80).optional(),
   role: z.string().trim().min(2).max(40).optional(),
+  phone: z.string().trim().max(25).regex(/^[\d\s+()-]*$/, 'El teléfono solo puede tener números.').optional(),
   isActive: z.boolean().optional()
 });
 
 export const createStaffSchema = z.object({
   fullName: z.string().trim().min(2).max(80),
-  role: z.string().trim().min(2).max(40).default('barber')
+  role: z.string().trim().min(2).max(40).default('barber'),
+  phone: z.string().trim().max(25).regex(/^[\d\s+()-]*$/, 'El teléfono solo puede tener números.').default('')
 });
 
 export const saveBusinessHoursSchema = z.object({
@@ -94,6 +96,11 @@ export const updateFixedAppointmentSchema = z.object({
 
 export const updateAppointmentStatusSchema = z.object({
   status: z.enum(['pending', 'confirmed', 'cancelled', 'completed', 'no_show'])
+});
+
+export const updateAppointmentClientSchema = z.object({
+  firstName: z.string().trim().min(2).max(60),
+  lastName: z.string().trim().min(2).max(60)
 });
 
 export const updateAppointmentDepositSchema = z.object({
@@ -305,6 +312,7 @@ export async function updateStaff(id: string, input: z.infer<typeof updateStaffS
   const payload = removeUndefined({
     full_name: parsed.fullName,
     role: parsed.role,
+    phone: parsed.phone,
     is_active: parsed.isActive
   });
 
@@ -322,7 +330,7 @@ export async function updateStaff(id: string, input: z.infer<typeof updateStaffS
     .from('staff')
     .update(payload)
     .eq('id', staffId)
-    .select('id, full_name, role, timezone, is_active')
+    .select('id, full_name, role, phone, timezone, is_active')
     .single();
 
   if (error) {
@@ -340,6 +348,7 @@ export async function createStaff(input: z.infer<typeof createStaffSchema>) {
       id: randomUUID(),
       full_name: parsed.fullName,
       role: parsed.role,
+      phone: parsed.phone,
       timezone: env.BUSINESS_TIMEZONE,
       is_active: true
     };
@@ -352,10 +361,11 @@ export async function createStaff(input: z.infer<typeof createStaffSchema>) {
     .insert({
       full_name: parsed.fullName,
       role: parsed.role,
+      phone: parsed.phone,
       timezone: env.BUSINESS_TIMEZONE,
       is_active: true
     })
-    .select('id, full_name, role, timezone, is_active')
+    .select('id, full_name, role, phone, timezone, is_active')
     .single();
 
   if (error || !staff) {
@@ -381,7 +391,7 @@ export async function deactivateStaff(id: string) {
     .from('staff')
     .update({ is_active: false })
     .eq('id', staffId)
-    .select('id, full_name, role, timezone, is_active')
+    .select('id, full_name, role, phone, timezone, is_active')
     .single();
 
   if (error) {
@@ -649,6 +659,43 @@ export async function updateAppointmentDeposit(id: string, input: z.infer<typeof
   return data;
 }
 
+// Corrige quién vino a un turno (por ejemplo, reservó Enzo pero se cortó Agustín), para que el sello
+// de la tarjeta de fidelidad vaya a la persona correcta. Cada reserva crea su propio registro de cliente,
+// así que el cambio afecta solo a este turno.
+export async function updateAppointmentClient(id: string, input: z.infer<typeof updateAppointmentClientSchema>) {
+  const safeId = z.string().uuid().parse(id);
+  const parsed = updateAppointmentClientSchema.parse(input);
+
+  if (!supabase) {
+    return { id: safeId, firstName: parsed.firstName, lastName: parsed.lastName };
+  }
+
+  const { data: appointment, error: appointmentError } = await supabase
+    .from('appointments')
+    .select('client_id')
+    .eq('id', safeId)
+    .maybeSingle<{ client_id: string }>();
+
+  if (appointmentError) {
+    throw new HttpError(502, 'No se pudo buscar el turno.', appointmentError);
+  }
+
+  if (!appointment) {
+    throw new HttpError(404, 'Turno no encontrado.');
+  }
+
+  const { error } = await supabase
+    .from('clients')
+    .update({ first_name: parsed.firstName, last_name: parsed.lastName })
+    .eq('id', appointment.client_id);
+
+  if (error) {
+    throw new HttpError(502, 'No se pudo actualizar el nombre del cliente.', error);
+  }
+
+  return { id: safeId, firstName: parsed.firstName, lastName: parsed.lastName };
+}
+
 async function getServicesForAdmin() {
   if (!supabase) {
     return demoServices;
@@ -675,7 +722,7 @@ async function getStaffForAdmin() {
 
   const { data, error } = await supabase
     .from('staff')
-    .select('id, full_name, role, timezone, is_active')
+    .select('id, full_name, role, phone, timezone, is_active')
     .eq('is_active', true)
     .order('full_name', { ascending: true });
 
@@ -849,6 +896,8 @@ function mapAppointmentRow(row: any) {
     depositAmount: Number(row.deposit_amount),
     depositStatus: row.deposit_status,
     clientName: `${row.clients?.first_name ?? ''} ${row.clients?.last_name ?? ''}`.trim(),
+    clientFirstName: row.clients?.first_name ?? '',
+    clientLastName: row.clients?.last_name ?? '',
     clientPhone: row.clients?.phone ?? '',
     staffId: row.staff?.id ?? '',
     staffName: row.staff?.full_name ? normalizeStaffName(row.staff.full_name) : 'Sin profesional',
@@ -995,7 +1044,7 @@ async function getNextServiceSortOrder() {
   return Number(data?.sort_order ?? 0) + 1;
 }
 
-function dedupeStaffRows(staff: Array<{ id: string; full_name: string; role?: string; timezone: string; is_active?: boolean }>) {
+function dedupeStaffRows(staff: Array<{ id: string; full_name: string; role?: string; phone?: string; timezone: string; is_active?: boolean }>) {
   const seen = new Set<string>();
   const result: typeof staff = [];
 

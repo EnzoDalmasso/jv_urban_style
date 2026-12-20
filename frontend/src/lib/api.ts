@@ -4,6 +4,8 @@ import type {
   CreateAppointmentResponse,
   GalleryEntry,
   GalleryMediaType,
+  LoyaltyCard,
+  LoyaltyConfig,
   PublicSchedule,
   Service
 } from '../types';
@@ -137,6 +139,7 @@ export async function deleteAdminService(pin: string, serviceId: string) {
 export async function updateAdminStaff(pin: string, staffId: string, payload: {
   fullName?: string;
   role?: string;
+  phone?: string;
   isActive?: boolean;
 }) {
   return adminFetch(`/api/admin/staff/${staffId}`, pin, {
@@ -148,6 +151,7 @@ export async function updateAdminStaff(pin: string, staffId: string, payload: {
 export async function createAdminStaff(pin: string, payload: {
   fullName: string;
   role?: string;
+  phone?: string;
 }) {
   return adminFetch('/api/admin/staff', pin, {
     method: 'POST',
@@ -337,6 +341,48 @@ export async function reorderAdminGallery(pin: string, ids: string[]) {
 export async function deleteAdminGalleryItem(pin: string, id: string) {
   return adminFetch(`/api/admin/gallery/${id}`, pin, {
     method: 'DELETE'
+  });
+}
+
+export async function updateAdminAppointmentClient(pin: string, id: string, payload: { firstName: string; lastName: string }) {
+  return adminFetch(`/api/admin/appointments/${id}/client`, pin, {
+    method: 'PATCH',
+    body: JSON.stringify(payload)
+  });
+}
+
+export async function fetchLoyaltyConfig() {
+  const response = await fetch(`${API_URL}/api/loyalty`);
+
+  if (!response.ok) {
+    throw new Error('No pudimos cargar la tarjeta de fidelidad.');
+  }
+
+  return response.json() as Promise<{ loyalty: LoyaltyConfig }>;
+}
+
+export async function fetchLoyaltyCard(firstName: string, lastName: string) {
+  const params = new URLSearchParams({ firstName, lastName });
+  const response = await fetch(`${API_URL}/api/loyalty/card?${params.toString()}`);
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(response.status === 429
+      ? 'Hiciste muchas consultas seguidas. Probá de nuevo en unos minutos.'
+      : body?.message ?? 'No pudimos consultar tu tarjeta.');
+  }
+
+  return response.json() as Promise<{ card: LoyaltyCard }>;
+}
+
+export async function fetchAdminLoyalty(pin: string) {
+  return adminFetch<{ loyalty: LoyaltyConfig }>('/api/admin/loyalty', pin);
+}
+
+export async function updateAdminLoyalty(pin: string, payload: LoyaltyConfig) {
+  return adminFetch<{ loyalty: LoyaltyConfig }>('/api/admin/loyalty', pin, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
   });
 }
 

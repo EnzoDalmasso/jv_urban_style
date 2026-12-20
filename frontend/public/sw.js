@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jv-urban-style-v7';
+const CACHE_NAME = 'jv-urban-style-v8';
 const STATIC_ASSETS = [
   '/',
   '/admin',
@@ -90,7 +90,7 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('push', (event) => {
   const payload = event.data?.json() ?? {};
-  const title = payload.title || 'JV Urban Style';
+  const title = payload.title || 'Urban Style';
   const options = {
     body: payload.body || 'Tenés una novedad en la agenda.',
     icon: '/pwa-icon-192.png',

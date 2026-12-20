@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchAvailability } from '../lib/api';
 import type { AvailabilitySlot } from '../types';
 
@@ -72,6 +72,8 @@ export function DateTimeSelector({
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pickedTime, setPickedTime] = useState<string | null>(null);
+  const barberPickerRef = useRef<HTMLDivElement>(null);
 
   const calendarDays = useMemo(() => buildCalendarDays(monthCursor), [monthCursor]);
   const canGoPrevious = toISODate(startOfMonth(monthCursor)) > currentMonthISO;
@@ -79,6 +81,20 @@ export function DateTimeSelector({
     () => slots.filter((slot) => new Date(slot.startsAt).getTime() > currentTimestamp),
     [slots, currentTimestamp]
   );
+  // Un boton por horario; los barberos de ese horario se eligen despues.
+  const timeGroups = useMemo(() => {
+    const groups = new Map<string, { startsAt: string; time: string; options: AvailabilitySlot[] }>();
+
+    for (const slot of visibleSlots) {
+      const group = groups.get(slot.startsAt) ?? { startsAt: slot.startsAt, time: slot.time, options: [] };
+      group.options.push(slot);
+      groups.set(slot.startsAt, group);
+    }
+
+    return [...groups.values()];
+  }, [visibleSlots]);
+  const activeTime = selectedSlot?.startsAt ?? pickedTime;
+  const activeGroup = timeGroups.find((group) => group.startsAt === activeTime);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -111,6 +127,7 @@ export function DateTimeSelector({
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    setPickedTime(null);
 
     fetchAvailability({ date: selectedDate, serviceIds, signal: controller.signal })
       .then((response) => setSlots(response.slots))
@@ -139,7 +156,28 @@ export function DateTimeSelector({
 
     setSelectedDate(iso);
     setMonthCursor(startOfMonth(date));
+    setPickedTime(null);
     onSelectSlot(undefined);
+  }
+
+  function pickTime(group: { startsAt: string; options: AvailabilitySlot[] }) {
+    const free = group.options.filter((slot) => slot.isAvailable);
+
+    // Si en ese horario atiende un solo barbero, no hay nada que elegir.
+    if (group.options.length === 1 && free.length === 1) {
+      setPickedTime(group.startsAt);
+      onSelectSlot(free[0]);
+      return;
+    }
+
+    setPickedTime(group.startsAt);
+    onSelectSlot(undefined);
+    window.requestAnimationFrame(() => {
+      barberPickerRef.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'nearest'
+      });
+    });
   }
 
   return (
@@ -218,30 +256,61 @@ export function DateTimeSelector({
           <p className="site-muted">No hay horarios libres este día. Probá con otra fecha.</p>
         )}
 
-        {!loading && visibleSlots.length > 0 && (
+        {!loading && timeGroups.length > 0 && (
           <div className="dt-slot-grid" role="group" aria-label="Horarios">
-            {visibleSlots.map((slot) => {
-              const isSelected = selectedSlot?.startsAt === slot.startsAt
-                && selectedSlot.staffId === slot.staffId;
+            {timeGroups.map((group) => {
+              const free = group.options.filter((slot) => slot.isAvailable);
+              const isActive = group.startsAt === activeTime;
+              const label = free.length === 0
+                ? (group.options[0].reason ?? 'Reservado')
+                : free.map((slot) => slot.staffName).join(' o ');
 
               return (
                 <button
                   className={[
                     'dt-slot',
-                    isSelected ? 'is-selected' : '',
-                    slot.isAvailable ? '' : 'is-taken'
+                    isActive ? 'is-selected' : '',
+                    free.length > 0 ? '' : 'is-taken'
                   ].filter(Boolean).join(' ')}
-                  key={`${slot.startsAt}-${slot.staffId}`}
+                  key={group.startsAt}
                   type="button"
-                  disabled={!slot.isAvailable}
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectSlot(slot)}
+                  disabled={free.length === 0}
+                  aria-pressed={isActive}
+                  onClick={() => pickTime(group)}
                 >
-                  <span className="dt-slot-time">{slot.time}</span>
-                  <small>{slot.isAvailable ? slot.staffName : (slot.reason ?? 'Reservado')}</small>
+                  <span className="dt-slot-time">{group.time}</span>
+                  <small>{label}</small>
                 </button>
               );
             })}
+          </div>
+        )}
+
+        {!loading && activeGroup && activeGroup.options.length > 1 && (
+          <div className="dt-barbers" ref={barberPickerRef} role="group" aria-label={`Con quién a las ${activeGroup.time}`}>
+            <p className="dt-barbers-title">¿Con quién te querés cortar a las {activeGroup.time}?</p>
+            <div className="dt-barber-options">
+              {activeGroup.options.map((slot) => {
+                const isSelected = selectedSlot?.startsAt === slot.startsAt && selectedSlot.staffId === slot.staffId;
+
+                return (
+                  <button
+                    className={['dt-barber', isSelected ? 'is-selected' : ''].filter(Boolean).join(' ')}
+                    key={slot.staffId}
+                    type="button"
+                    disabled={!slot.isAvailable}
+                    aria-pressed={isSelected}
+                    onClick={() => onSelectSlot(slot)}
+                  >
+                    <span className="dt-barber-initial" aria-hidden="true">{slot.staffName.charAt(0)}</span>
+                    <span className="dt-barber-text">
+                      <span className="dt-barber-name">{slot.staffName}</span>
+                      {!slot.isAvailable && <small>{slot.reason ?? 'Reservado'}</small>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-# JV Urban Style
+# Urban Style
 
 **English** · [Español](#español)
 

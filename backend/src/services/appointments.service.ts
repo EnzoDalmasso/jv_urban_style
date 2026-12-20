@@ -73,6 +73,7 @@ export async function createAppointment(rawInput: unknown) {
     .toUTC()
     .toISO();
   const transfer = buildTransferDetails(settings);
+  const staffWhatsappPhone = await getStaffPhone(input.staffId);
 
   const { data: client, error: clientError } = await supabase
     .from('clients')
@@ -159,6 +160,7 @@ export async function createAppointment(rawInput: unknown) {
     await sendNewAppointmentPush({
       clientName: `${input.client.firstName} ${input.client.lastName}`.trim(),
       startsAt: appointment.starts_at,
+      staffName: matchingSlot.staffName,
       services,
       depositRequired
     });
@@ -178,9 +180,33 @@ export async function createAppointment(rawInput: unknown) {
       depositStatus: appointment.deposit_status,
       cancellationCutoffAt,
       transfer,
-      businessWhatsappPhone: settings.whatsapp_phone || ''
+      businessWhatsappPhone: settings.whatsapp_phone || '',
+      staffWhatsappPhone
     }
   };
+}
+
+// WhatsApp del profesional elegido, para que el cliente le avise del turno.
+// Si la columna todavia no existe (migracion pendiente) se usa el WhatsApp del local.
+async function getStaffPhone(staffId: string) {
+  if (!supabase) {
+    return '';
+  }
+
+  const { data, error } = await supabase
+    .from('staff')
+    .select('phone')
+    .eq('id', staffId)
+    .maybeSingle<{ phone: string | null }>();
+
+  if (error) {
+    if (!isMissingSchemaError(error)) {
+      console.warn('No se pudo obtener el WhatsApp del profesional.', error);
+    }
+    return '';
+  }
+
+  return data?.phone ?? '';
 }
 
 export async function cancelAppointment(publicCode: string) {
@@ -242,7 +268,8 @@ function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { sta
       depositStatus: 'pending',
       cancellationCutoffAt: DateTime.fromISO(slot.startsAt).minus({ minutes: 120 }).toUTC().toISO(),
       transfer: buildTransferDetails(defaultSettings),
-      businessWhatsappPhone: defaultSettings.whatsapp_phone
+      businessWhatsappPhone: defaultSettings.whatsapp_phone,
+      staffWhatsappPhone: ''
     }
   };
 }

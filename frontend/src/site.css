@@ -1157,6 +1157,92 @@ body:has(.works-viewer[open]) {
   text-decoration-thickness: 2px;
 }
 
+.dt-barbers {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgba(23, 17, 13, 0.55);
+  scroll-margin: 96px 0;
+}
+
+.site .dt-barbers-title {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.dt-barber-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.dt-barber {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--espresso);
+  color: var(--bone);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.dt-barber:hover:not(:disabled) {
+  border-color: var(--brass);
+}
+
+.dt-barber-initial {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 1.5px solid var(--brass);
+  border-radius: 50%;
+  color: var(--brass);
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.dt-barber-text {
+  display: grid;
+  gap: 2px;
+}
+
+.dt-barber-name {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.dt-barber small {
+  color: var(--smoke);
+  font-size: 0.8125rem;
+}
+
+.dt-barber.is-selected {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--brass-ink);
+}
+
+.dt-barber.is-selected .dt-barber-initial {
+  border-color: var(--brass-ink);
+  color: var(--brass-ink);
+}
+
+.dt-barber:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* Paso 3: datos y confirmacion */
 
 .booking-form {
@@ -1169,6 +1255,11 @@ body:has(.works-viewer[open]) {
   border-left: 2px solid var(--brass);
   background: rgba(23, 17, 13, 0.45);
   color: var(--bone);
+}
+
+.site .booking-form-hint {
+  color: var(--smoke);
+  font-size: 0.9375rem;
 }
 
 .booking-form-fields {
@@ -1288,6 +1379,167 @@ body:has(.works-viewer[open]) {
   .booking-confirmation-actions .site-button {
     flex: 1 1 100%;
   }
+}
+
+/* Tarjeta de fidelidad */
+
+.site .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.site-loyalty-grid {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+}
+
+@media (min-width: 980px) {
+  .site-loyalty-grid {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 64px;
+  }
+
+  .site-loyalty-grid .site-section-header {
+    margin-bottom: 0;
+  }
+}
+
+.loyalty-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.loyalty-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--smoke);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.site .loyalty-form input {
+  min-height: 50px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--walnut);
+  color: var(--bone);
+  font-size: 1rem;
+}
+
+.site .loyalty-form input:focus {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px rgba(201, 161, 90, 0.2);
+}
+
+@media (min-width: 560px) {
+  .loyalty-form {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .loyalty-form .site-button {
+    grid-column: 1 / -1;
+  }
+}
+
+.loyalty-card {
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(201, 161, 90, 0.12), transparent 60%),
+    var(--leather);
+}
+
+.loyalty-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.loyalty-card-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.loyalty-card-top svg {
+  width: 28px;
+  height: 28px;
+  color: var(--brass);
+}
+
+.loyalty-stamps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(8px, 1.6vw, 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loyalty-stamp {
+  position: relative;
+  aspect-ratio: 1 / 0.85;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--espresso);
+  color: var(--smoke);
+  text-align: center;
+  transition: background-color 260ms ease, border-color 260ms ease, color 260ms ease;
+}
+
+.loyalty-stamp-number {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 3vw, 1.875rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.loyalty-stamp-reward {
+  padding: 0 4px;
+  color: var(--brass);
+  font-size: clamp(0.625rem, 1.4vw, 0.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.loyalty-stamp.is-reward {
+  border-color: var(--brass);
+  color: var(--bone);
+}
+
+.loyalty-stamp.is-stamped {
+  border-color: var(--brass);
+  background: var(--brass);
+  color: var(--brass-ink);
+}
+
+.loyalty-stamp.is-stamped svg {
+  width: clamp(20px, 3vw, 28px);
+  height: clamp(20px, 3vw, 28px);
+}
+
+.loyalty-stamp.is-stamped .loyalty-stamp-reward {
+  color: var(--brass-ink);
+}
+
+.site .loyalty-card-status {
+  margin-top: 20px;
+  color: var(--bone);
+  text-align: center;
 }
 
 /* Horarios: banda clara, como las paredes del local */

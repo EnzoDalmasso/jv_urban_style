@@ -10,9 +10,13 @@ export function errorHandler(
   _next: NextFunction
 ) {
   if (error instanceof ZodError) {
+    // Las validaciones propias (superRefine / regex con mensaje) explican el problema mejor que el genérico.
+    const customIssue = error.issues.find((issue) => issue.code === 'custom' || issue.code === 'invalid_format');
+    const customMessage = customIssue?.message && !customIssue.message.startsWith('Invalid') ? customIssue.message : null;
+
     return res.status(400).json({
       error: 'ValidationError',
-      message: 'Parametros invalidos.',
+      message: customMessage ?? 'Parametros invalidos.',
       details: error.flatten()
     });
   }

@@ -11,6 +11,7 @@ const links = [
   { id: 'servicios', label: 'Servicios' },
   { id: 'trabajos', label: 'Trabajos' },
   { id: 'reservar', label: 'Reservar' },
+  { id: 'fidelidad', label: 'Fidelidad' },
   { id: 'horarios', label: 'Horarios' }
 ];
 
@@ -55,7 +56,7 @@ export function SiteHeader({ todayLabel }: SiteHeaderProps) {
   return (
     <header className={['site-header', scrolled ? 'is-scrolled' : '', menuOpen ? 'is-menu-open' : ''].filter(Boolean).join(' ')}>
       <div className="site-header-inner">
-        <a className="site-home-link" href="#inicio" aria-label="JV Urban Style Barbería, inicio" onClick={(event) => goTo('inicio', event)}>
+        <a className="site-home-link" href="#inicio" aria-label="Urban Style Barbería, inicio" onClick={(event) => goTo('inicio', event)}>
           <Wordmark />
         </a>
 

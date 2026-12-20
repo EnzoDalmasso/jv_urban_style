@@ -1,5 +1,6 @@
 import {
   CalendarClock,
+  Pencil,
   Check,
   ChevronDown,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { GalleryManager } from '../components/admin/GalleryManager';
+import { LoyaltyManager } from '../components/admin/LoyaltyManager';
 import { BrandLogo } from '../components/BrandLogo';
 import { Wordmark } from '../components/Wordmark';
 import {
@@ -31,6 +33,7 @@ import {
   saveAdminSpecialHours,
   saveAdminPushSubscription,
   sendAdminPushTest,
+  updateAdminAppointmentClient,
   updateAdminAppointmentDepositStatus,
   updateAdminAppointmentStatus,
   updateAdminFixedAppointment,
@@ -38,6 +41,7 @@ import {
   updateAdminStaff,
   updateAdminSettings
 } from '../lib/api';
+import { buildWhatsappUrl } from '../lib/whatsapp';
 import type { AdminAppointment, AdminSummary, BusinessHours, FixedAppointment, Service, ShopSettings, Staff } from '../types';
 
 const dayLabels = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -120,16 +124,6 @@ function formatPrice(price: number) {
   }).format(Number(price));
 }
 
-function buildWhatsappUrl(phone: string | undefined, message: string) {
-  const normalizedPhone = (phone ?? '').replace(/\D/g, '');
-
-  if (!normalizedPhone) {
-    return null;
-  }
-
-  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
-}
-
 function urlBase64ToUint8Array(value: string) {
   const padding = '='.repeat((4 - value.length % 4) % 4);
   const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -204,6 +198,7 @@ type AppointmentCardProps = {
   showAttendanceActions: boolean;
   onChangeStatus: (id: string, status: string, whatsappUrl?: string | null) => void;
   onChangeDepositStatus: (id: string, depositStatus: string, whatsappUrl?: string | null) => void;
+  onRenameClient: (id: string, firstName: string, lastName: string) => Promise<boolean>;
 };
 
 function AppointmentCard({
@@ -211,8 +206,11 @@ function AppointmentCard({
   saving,
   showAttendanceActions,
   onChangeStatus,
-  onChangeDepositStatus
+  onChangeDepositStatus,
+  onRenameClient
 }: AppointmentCardProps) {
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState({ firstName: '', lastName: '' });
   const appointmentDate = new Date(appointment.startsAt).toLocaleDateString('es-AR');
   const appointmentTime = formatAppointmentTime(appointment.startsAt);
   const servicesText = appointment.services.map((service) => service.name).join(', ');
@@ -222,19 +220,19 @@ function AppointmentCard({
   const displayStatus = appointmentDisplayLabel(appointment);
   const pendingProofUrl = buildWhatsappUrl(
     appointment.clientPhone,
-    `Hola ${appointment.clientName}, recibimos tu turno en JV Urban Style para el ${appointmentDate} a las ${appointmentTime}. Queda pendiente el comprobante de la seña.`
+    `Hola ${appointment.clientName}, recibimos tu turno en Urban Style para el ${appointmentDate} a las ${appointmentTime}. Queda pendiente el comprobante de la seña.`
   );
   const acceptedUrl = buildWhatsappUrl(
     appointment.clientPhone,
-    `Hola ${appointment.clientName}, ya recibimos el comprobante de tu seña. Tu turno queda confirmado para el ${appointmentDate} a las ${appointmentTime}. Te esperamos en JV Urban Style.`
+    `Hola ${appointment.clientName}, ya recibimos el comprobante de tu seña. Tu turno queda confirmado para el ${appointmentDate} a las ${appointmentTime}. Te esperamos en Urban Style.`
   );
   const confirmedUrl = buildWhatsappUrl(
     appointment.clientPhone,
-    `Hola ${appointment.clientName}, confirmamos tu turno en JV Urban Style para el ${appointmentDate} a las ${appointmentTime}. Te esperamos.`
+    `Hola ${appointment.clientName}, confirmamos tu turno en Urban Style para el ${appointmentDate} a las ${appointmentTime}. Te esperamos.`
   );
   const rejectedUrl = buildWhatsappUrl(
     appointment.clientPhone,
-    `Hola ${appointment.clientName}, te pedimos disculpas, pero no vamos a poder confirmar tu turno en JV Urban Style para el ${appointmentDate} a las ${appointmentTime}. Si queres, podes solicitar otro horario disponible desde la web. Muchas gracias.`
+    `Hola ${appointment.clientName}, te pedimos disculpas, pero no vamos a poder confirmar tu turno en Urban Style para el ${appointmentDate} a las ${appointmentTime}. Si queres, podes solicitar otro horario disponible desde la web. Muchas gracias.`
   );
 
   return (
@@ -242,7 +240,57 @@ function AppointmentCard({
       <div>
         <strong>{appointmentDate}</strong>
         <span>{appointmentTime}</span>
-        <span>{appointment.clientName}</span>
+        {editingName ? (
+          <form
+            className="client-name-editor"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (await onRenameClient(appointment.id, nameDraft.firstName, nameDraft.lastName)) {
+                setEditingName(false);
+              }
+            }}
+          >
+            <small>¿Quién se cortó? El sello de la tarjeta va a este nombre.</small>
+            <input
+              aria-label="Nombre"
+              value={nameDraft.firstName}
+              onChange={(event) => setNameDraft((current) => ({ ...current, firstName: event.target.value }))}
+              required
+              minLength={2}
+              maxLength={60}
+            />
+            <input
+              aria-label="Apellido"
+              value={nameDraft.lastName}
+              onChange={(event) => setNameDraft((current) => ({ ...current, lastName: event.target.value }))}
+              required
+              minLength={2}
+              maxLength={60}
+            />
+            <div className="client-name-actions">
+              <button className="secondary-button" type="submit" disabled={saving === `client-${appointment.id}`}>Guardar</button>
+              <button className="secondary-button" type="button" onClick={() => setEditingName(false)}>Cancelar</button>
+            </div>
+          </form>
+        ) : (
+          <span className="client-name-row">
+            {appointment.clientName}
+            {!isTerminal || appointment.status === 'completed' ? (
+              <button
+                className="client-name-edit"
+                type="button"
+                onClick={() => {
+                  setNameDraft({ firstName: appointment.clientFirstName ?? '', lastName: appointment.clientLastName ?? '' });
+                  setEditingName(true);
+                }}
+                aria-label="Corregir quién se cortó"
+                title="Corregir quién se cortó"
+              >
+                <Pencil aria-hidden="true" />
+              </button>
+            ) : null}
+          </span>
+        )}
         <small>{appointment.clientPhone}</small>
       </div>
       <div>
@@ -485,6 +533,7 @@ export function AdminPage() {
       await updateAdminStaff(pin, person.id, {
         fullName: person.full_name,
         role: person.role,
+        phone: person.phone ?? '',
         isActive: Boolean(person.is_active ?? true)
       });
       await reload();
@@ -624,6 +673,13 @@ export function AdminPage() {
         whatsappWindow.close();
       }
     }
+  }
+
+  async function renameAppointmentClient(id: string, firstName: string, lastName: string) {
+    return runAdminAction(`client-${id}`, async () => {
+      await updateAdminAppointmentClient(pin, id, { firstName, lastName });
+      await reload();
+    });
   }
 
   async function changeDepositStatus(id: string, depositStatus: string, whatsappUrl?: string | null) {
@@ -1241,14 +1297,32 @@ export function AdminPage() {
             <div className="editable-list">
               {summary.staff.map((person) => (
                 <div className="staff-row" key={person.id}>
-                  <input
-                    value={person.full_name}
-                    onChange={(event) => patchSummary({
-                      staff: summary.staff.map((item) => (
-                        item.id === person.id ? { ...item, full_name: event.target.value } : item
-                      ))
-                    })}
-                  />
+                  <label>
+                    Nombre
+                    <input
+                      value={person.full_name}
+                      onChange={(event) => patchSummary({
+                        staff: summary.staff.map((item) => (
+                          item.id === person.id ? { ...item, full_name: event.target.value } : item
+                        ))
+                      })}
+                    />
+                  </label>
+                  <label>
+                    WhatsApp
+                    <input
+                      type="tel"
+                      inputMode="tel"
+                      placeholder="Ej: 3471526878"
+                      maxLength={25}
+                      value={person.phone ?? ''}
+                      onChange={(event) => patchSummary({
+                        staff: summary.staff.map((item) => (
+                          item.id === person.id ? { ...item, phone: event.target.value } : item
+                        ))
+                      })}
+                    />
+                  </label>
                   <label className="checkbox-row compact-check">
                     <input
                       type="checkbox"
@@ -1497,6 +1571,7 @@ export function AdminPage() {
                               showAttendanceActions={canManageAttendance(appointment)}
                               onChangeStatus={changeAppointmentStatus}
                               onChangeDepositStatus={changeDepositStatus}
+                      onRenameClient={renameAppointmentClient}
                             />
                           ))}
                         </div>
@@ -1559,6 +1634,7 @@ export function AdminPage() {
                       showAttendanceActions={canManageAttendance(appointment)}
                       onChangeStatus={changeAppointmentStatus}
                       onChangeDepositStatus={changeDepositStatus}
+                      onRenameClient={renameAppointmentClient}
                     />
                   ))}
                 </div>
@@ -1568,6 +1644,8 @@ export function AdminPage() {
               </>
             )}
           </section>
+
+          <LoyaltyManager pin={pin} />
 
           <GalleryManager pin={pin} />
         </div>
