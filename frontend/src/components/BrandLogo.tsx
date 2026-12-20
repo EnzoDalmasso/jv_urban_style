@@ -4,7 +4,7 @@ type BrandLogoProps = {
   className?: string;
 };
 
-// Logo completo (emblema + "Urban Style Barber 2007"), para footer y login.
+// Logo completo (corona + "Urban Style Barber 2007"), para footer y login.
 export function BrandLogo({ className }: BrandLogoProps) {
   return (
     <img
@@ -12,7 +12,7 @@ export function BrandLogo({ className }: BrandLogoProps) {
       src={logoFull}
       alt="Urban Style Barber, desde 2007"
       width={640}
-      height={515}
+      height={300}
     />
   );
 }

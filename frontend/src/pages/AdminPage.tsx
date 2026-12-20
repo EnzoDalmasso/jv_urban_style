@@ -885,20 +885,38 @@ export function AdminPage() {
           Dia
           <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
         </label>
-        <div className="admin-stat">
-          <CalendarClock aria-hidden="true" />
-          <span>{summary?.appointments.length ?? 0}</span>
-          <small>turnos</small>
-        </div>
-        <div className="admin-stat">
-          <Scissors aria-hidden="true" />
-          <span>{summary?.services.filter((service) => service.is_active !== false).length ?? 0}</span>
-          <small>servicios</small>
-        </div>
-        <div className="admin-stat">
-          <CalendarClock aria-hidden="true" />
-          <span>{summary?.upcomingAppointments?.length ?? 0}</span>
-          <small>futuros</small>
+        <div className="staff-stats">
+          {(summary?.staff ?? []).filter((person) => person.is_active !== false).map((person) => {
+            // Por profesional: turnos del dia (sin cancelados), servicios de esos turnos y solicitudes futuras.
+            const dayAppointments = (summary?.appointments ?? []).filter((appointment) => (
+              appointment.staffId === person.id && appointment.status !== 'cancelled'
+            ));
+            const services = dayAppointments.reduce((total, appointment) => total + appointment.services.length, 0);
+            const upcoming = (summary?.upcomingAppointments ?? []).filter((appointment) => appointment.staffId === person.id).length;
+
+            return (
+              <div className="staff-stat-card" key={person.id}>
+                <strong>{person.full_name}</strong>
+                <div className="staff-stat-values">
+                  <span className="admin-stat">
+                    <CalendarClock aria-hidden="true" />
+                    <span>{dayAppointments.length}</span>
+                    <small>turnos</small>
+                  </span>
+                  <span className="admin-stat">
+                    <Scissors aria-hidden="true" />
+                    <span>{services}</span>
+                    <small>servicios</small>
+                  </span>
+                  <span className="admin-stat">
+                    <CalendarClock aria-hidden="true" />
+                    <span>{upcoming}</span>
+                    <small>futuros</small>
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 
