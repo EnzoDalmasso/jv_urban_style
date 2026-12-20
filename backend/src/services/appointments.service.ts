@@ -81,7 +81,9 @@ async function bookAppointment(input: CreateAppointmentInput, mode: BookingMode)
   }
 
   if (!supabase) {
-    return buildDemoAppointmentResponse(input, matchingSlot, mode);
+    const person = { firstName: input.client.firstName, lastName: input.client.lastName };
+    const loyalty = stampFor(await getNextStamps([person]), person);
+    return { appointment: { ...buildDemoAppointmentResponse(input, matchingSlot, mode).appointment, loyalty } };
   }
 
   const services = await getActiveServicesByIds(input.serviceIds);
@@ -182,10 +184,12 @@ async function bookAppointment(input: CreateAppointmentInput, mode: BookingMode)
   }
 
   // El barbero que lo carga ya sabe del turno: solo se avisa en las reservas de la web.
+  // Sello que suma este corte (los turnos pendientes no cuentan como visita todavía).
+  const person = { firstName: input.client.firstName, lastName: input.client.lastName };
+  const loyalty = stampFor(await getNextStamps([person]), person);
+
   if (!mode.admin) {
     try {
-      const person = { firstName: input.client.firstName, lastName: input.client.lastName };
-      const loyalty = stampFor(await getNextStamps([person]), person);
       await sendNewAppointmentPush({
         loyaltyReward: loyalty?.reward ?? null,
         clientName: `${input.client.firstName} ${input.client.lastName}`.trim(),
@@ -213,7 +217,8 @@ async function bookAppointment(input: CreateAppointmentInput, mode: BookingMode)
       cancellationCutoffAt,
       transfer,
       businessWhatsappPhone: settings.whatsapp_phone || '',
-      staffWhatsappPhone
+      staffWhatsappPhone,
+      loyalty
     }
   };
 }

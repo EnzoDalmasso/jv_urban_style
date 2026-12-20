@@ -142,6 +142,7 @@ export type CreateAppointmentResponse = {
     cancellationCutoffAt: string | null;
     businessWhatsappPhone?: string;
     staffWhatsappPhone?: string;
+    loyalty?: LoyaltyStampInfo | null;
     transfer: {
       holder: string;
       alias: string;

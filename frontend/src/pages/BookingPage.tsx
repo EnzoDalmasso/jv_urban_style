@@ -1,10 +1,11 @@
-import { CalendarDays, MessageCircle, Scissors } from 'lucide-react';
+import { CalendarDays, Gift, MessageCircle, Scissors } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import heroImage from '../assets/barbershop-lounge-hero.webp';
 import { DateTimeSelector } from '../components/DateTimeSelector';
 import { BookingStep } from '../components/site/BookingStep';
 import { HoursSection } from '../components/site/HoursSection';
 import { LoyaltySection } from '../components/site/LoyaltySection';
+import { RewardCelebration } from '../components/site/RewardCelebration';
 import { Reveal } from '../components/site/Reveal';
 import { ServicesBoard } from '../components/site/ServicesBoard';
 import { SiteFooter } from '../components/site/SiteFooter';
@@ -29,6 +30,8 @@ export function BookingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<CreateAppointmentResponse['appointment'] | null>(null);
+  const [showReward, setShowReward] = useState(false);
+  const confirmedLoyalty = confirmation?.loyalty ?? null;
   const [availabilityRefreshToken, setAvailabilityRefreshToken] = useState(0);
   const [schedule, setSchedule] = useState<PublicSchedule | null>(null);
   const [openStep, setOpenStep] = useState<BookingStepNumber>(1);
@@ -135,6 +138,7 @@ export function BookingPage() {
         serviceName: selectedService?.name ?? 'corte'
       });
       setConfirmation(response.appointment);
+      setShowReward(Boolean(response.appointment.loyalty?.reward));
       setSelectedSlot(undefined);
       setAvailabilityRefreshToken((current) => current + 1);
       form.reset();
@@ -281,6 +285,15 @@ export function BookingPage() {
                       {confirmation.staffName}.
                     </p>
 
+                    {confirmedLoyalty && (
+                      <p className={confirmedLoyalty.reward ? 'booking-loyalty-note is-reward' : 'booking-loyalty-note'}>
+                        <Gift aria-hidden="true" />
+                        {confirmedLoyalty.reward
+                          ? `Este corte completa el sello ${confirmedLoyalty.stamp} de ${confirmedLoyalty.stamps}: tenés ${confirmedLoyalty.reward}.`
+                          : `Este corte suma el sello ${confirmedLoyalty.stamp} de ${confirmedLoyalty.stamps} en tu tarjeta de fidelidad.`}
+                      </p>
+                    )}
+
                     <dl className="booking-facts">
                       <div>
                         <dt>Total</dt>
@@ -380,6 +393,13 @@ export function BookingPage() {
         </Reveal>
 
       </main>
+
+      {showReward && confirmedLoyalty?.reward && (
+        <RewardCelebration
+          loyalty={{ ...confirmedLoyalty, reward: confirmedLoyalty.reward }}
+          onClose={() => setShowReward(false)}
+        />
+      )}
 
       <SiteFooter todayLabel={todayLabel} />
     </div>
