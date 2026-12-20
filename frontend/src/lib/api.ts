@@ -347,6 +347,19 @@ export async function deleteAdminGalleryItem(pin: string, id: string) {
   });
 }
 
+export async function createAdminAppointment(pin: string, payload: {
+  serviceIds: string[];
+  staffId: string;
+  startsAt: string;
+  depositRequired: boolean;
+  client: { firstName: string; lastName: string; phone: string };
+}) {
+  return adminFetch<CreateAppointmentResponse>('/api/admin/appointments', pin, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  });
+}
+
 export async function updateAdminAppointmentClient(pin: string, id: string, payload: { firstName: string; lastName: string }) {
   return adminFetch(`/api/admin/appointments/${id}/client`, pin, {
     method: 'PATCH',

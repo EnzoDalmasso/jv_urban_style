@@ -23,10 +23,29 @@ const createAppointmentSchema = z.object({
   notes: z.string().trim().max(500).optional()
 });
 
+// Turno cargado a mano por el barbero (por ejemplo, alguien que pidió por WhatsApp):
+// el teléfono es opcional, queda confirmado y el barbero decide si pide seña.
+const createAdminAppointmentSchema = createAppointmentSchema.extend({
+  client: createAppointmentSchema.shape.client.extend({
+    phone: z.string().trim().max(25).default('')
+  }),
+  depositRequired: z.boolean().optional()
+});
+
 export type CreateAppointmentInput = z.infer<typeof createAppointmentSchema>;
 
+type BookingMode = { admin: false } | { admin: true; depositRequired?: boolean };
+
 export async function createAppointment(rawInput: unknown) {
-  const input = createAppointmentSchema.parse(rawInput);
+  return bookAppointment(createAppointmentSchema.parse(rawInput), { admin: false });
+}
+
+export async function createAdminAppointment(rawInput: unknown) {
+  const { depositRequired, ...input } = createAdminAppointmentSchema.parse(rawInput);
+  return bookAppointment(input, { admin: true, depositRequired });
+}
+
+async function bookAppointment(input: CreateAppointmentInput, mode: BookingMode) {
   const startsAt = DateTime.fromISO(input.startsAt, { setZone: true });
 
   if (!startsAt.isValid) {
@@ -60,7 +79,7 @@ export async function createAppointment(rawInput: unknown) {
   }
 
   if (!supabase) {
-    return buildDemoAppointmentResponse(input, matchingSlot);
+    return buildDemoAppointmentResponse(input, matchingSlot, mode);
   }
 
   const services = await getActiveServicesByIds(input.serviceIds);
@@ -69,7 +88,8 @@ export async function createAppointment(rawInput: unknown) {
   const settings = await getShopSettings();
   const staffInfo = await getStaffBookingInfo(input.staffId);
   // La seña general es la llave maestra; cada profesional puede no pedirla.
-  const depositRequired = Boolean(settings.require_deposit_for_late_cancellation) && staffInfo.requiresDeposit;
+  const defaultDeposit = Boolean(settings.require_deposit_for_late_cancellation) && staffInfo.requiresDeposit;
+  const depositRequired = mode.admin && mode.depositRequired !== undefined ? mode.depositRequired : defaultDeposit;
   const depositAmount = roundMoney(totalPrice * (Number(settings.deposit_percentage) / 100));
   const cancellationCutoffAt = startsAt
     .minus({ minutes: Number(settings.cancellation_notice_minutes) })
@@ -99,7 +119,7 @@ export async function createAppointment(rawInput: unknown) {
     staff_id: input.staffId,
     starts_at: matchingSlot.startsAt,
     ends_at: matchingSlot.endsAt,
-    status: 'pending',
+    status: mode.admin ? 'confirmed' : 'pending',
     notes: input.notes || null,
     total_duration_minutes: totalDuration,
     total_price: totalPrice
@@ -159,17 +179,20 @@ export async function createAppointment(rawInput: unknown) {
     throw new HttpError(502, 'No se pudieron asociar los servicios al turno.', appointmentServicesError);
   }
 
-  try {
-    await sendNewAppointmentPush({
-      clientName: `${input.client.firstName} ${input.client.lastName}`.trim(),
-      startsAt: appointment.starts_at,
-      staffId: input.staffId,
-      staffName: matchingSlot.staffName,
-      services,
-      depositRequired
-    });
-  } catch (error) {
-    console.warn('No se pudo enviar la notificacion push de nuevo turno.', error);
+  // El barbero que lo carga ya sabe del turno: solo se avisa en las reservas de la web.
+  if (!mode.admin) {
+    try {
+      await sendNewAppointmentPush({
+        clientName: `${input.client.firstName} ${input.client.lastName}`.trim(),
+        startsAt: appointment.starts_at,
+        staffId: input.staffId,
+        staffName: matchingSlot.staffName,
+        services,
+        depositRequired
+      });
+    } catch (error) {
+      console.warn('No se pudo enviar la notificacion push de nuevo turno.', error);
+    }
   }
 
   return {
@@ -268,9 +291,9 @@ export async function cancelAppointment(publicCode: string) {
   return { cancelled: true };
 }
 
-function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { startsAt: string; endsAt: string; staffName: string }) {
+function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { startsAt: string; endsAt: string; staffName: string }, mode: BookingMode) {
   const person = demoStaff.find((item) => item.id === input.staffId);
-  const depositRequired = person?.requires_deposit !== false;
+  const depositRequired = mode.admin && mode.depositRequired !== undefined ? mode.depositRequired : person?.requires_deposit !== false;
 
   return {
     appointment: {

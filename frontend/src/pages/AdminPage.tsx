@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { GalleryManager } from '../components/admin/GalleryManager';
+import { ManualAppointmentForm } from '../components/admin/ManualAppointmentForm';
 import { LoyaltyManager } from '../components/admin/LoyaltyManager';
 import { BrandLogo } from '../components/BrandLogo';
 import { Wordmark } from '../components/Wordmark';
@@ -1681,6 +1682,15 @@ export function AdminPage() {
               </>
             )}
           </section>
+
+          <ManualAppointmentForm
+            pin={pin}
+            staff={summary.staff}
+            services={summary.services}
+            defaultDate={date}
+            shopDepositEnabled={Boolean(summary.settings.require_deposit_for_late_cancellation)}
+            onCreated={reload}
+          />
 
           <section className="admin-panel wide">
             <div className="panel-heading collapsible-heading">

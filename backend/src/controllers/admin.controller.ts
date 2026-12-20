@@ -19,6 +19,7 @@ import {
   updateStaff,
   updateSettings
 } from '../services/admin.service.js';
+import { createAdminAppointment } from '../services/appointments.service.js';
 import { getPushPublicConfig, savePushSubscription, sendTestPushToSubscription } from '../services/push.service.js';
 
 export async function getSummary(req: Request, res: Response) {
@@ -132,4 +133,8 @@ export async function patchAppointmentClient(req: Request, res: Response) {
   const params = z.object({ id: z.string().uuid() }).parse(req.params);
   const appointment = await updateAppointmentClient(params.id, req.body);
   res.json({ appointment });
+}
+
+export async function postAdminAppointment(req: Request, res: Response) {
+  res.status(201).json(await createAdminAppointment(req.body));
 }

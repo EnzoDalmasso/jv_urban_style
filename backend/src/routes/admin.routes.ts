@@ -3,6 +3,7 @@ import {
   getSummary,
   getPushConfig,
   patchAppointmentClient,
+  postAdminAppointment,
   patchAppointmentDeposit,
   patchAppointmentStatus,
   patchFixedAppointment,
@@ -59,6 +60,7 @@ adminRouter.delete('/special-hours/:id', asyncHandler(removeSpecialHours));
 adminRouter.post('/fixed-appointments', asyncHandler(postFixedAppointment));
 adminRouter.patch('/fixed-appointments/:id', asyncHandler(patchFixedAppointment));
 adminRouter.delete('/fixed-appointments/:id', asyncHandler(removeFixedAppointment));
+adminRouter.post('/appointments', asyncHandler(postAdminAppointment));
 adminRouter.patch('/appointments/:id/deposit', asyncHandler(patchAppointmentDeposit));
 adminRouter.patch('/appointments/:id/status', asyncHandler(patchAppointmentStatus));
 adminRouter.patch('/appointments/:id/client', asyncHandler(patchAppointmentClient));

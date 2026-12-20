@@ -971,6 +971,65 @@ select option {
   }
 }
 
+.manual-appointment {
+  display: grid;
+  gap: 16px;
+}
+
+.manual-hint,
+.manual-total {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.manual-total {
+  margin-top: 8px;
+}
+
+.manual-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.manual-fieldset legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--smoke);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.manual-fieldset > p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.manual-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+}
+
+.manual-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.manual-message.is-ok {
+  border: 1px solid rgba(201, 161, 90, 0.5);
+  background: rgba(201, 161, 90, 0.12);
+  color: var(--bone);
+}
+
+.manual-message.is-error {
+  border: 1px solid rgba(220, 90, 70, 0.5);
+  background: rgba(220, 90, 70, 0.12);
+  color: #f2b8ab;
+}
+
 .gallery-staff-picker {
   margin: 0;
   padding: 0;
