@@ -7,7 +7,7 @@ type LoyaltyManagerProps = {
   pin: string;
 };
 
-const DISCOUNTS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 75, 80, 90];
+const DISCOUNTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 75, 80, 90];
 const STAMP_OPTIONS = Array.from({ length: 29 }, (_, i) => i + 2);
 const FREE_LABEL = 'GRATIS';
 

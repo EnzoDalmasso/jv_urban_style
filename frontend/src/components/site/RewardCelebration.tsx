@@ -37,7 +37,9 @@ function prefersReducedMotion() {
 // Celebración tipo tragamonedas cuando el corte reservado tiene premio en la tarjeta.
 export function RewardCelebration({ loyalty, onClose }: RewardCelebrationProps) {
   const reducedMotion = useMemo(prefersReducedMotion, []);
-  const [won, setWon] = useState(reducedMotion);
+  // Con "reducir movimiento" (común en Windows con los efectos de animación apagados)
+  // la celebración se ve igual; solo se omite la lluvia de monedas.
+  const [won, setWon] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const reels = useMemo(() => [buildReel(1), buildReel(2), buildReel(3)], []);
   const coins = useMemo(() => Array.from({ length: 28 }, (_, index) => ({
@@ -66,22 +68,18 @@ export function RewardCelebration({ loyalty, onClose }: RewardCelebrationProps) 
     });
   }
 
-  // Rodillos al abrir; con movimiento reducido suena solo la fanfarria.
+  // Rodillos al abrir; la fanfarria suena cuando frena el último.
   useEffect(() => {
     if (muted) {
       return;
     }
 
-    sounds.current.push(reducedMotion ? playWinSound() : playReelsSound(REEL_DURATIONS_MS));
+    sounds.current.push(playReelsSound(REEL_DURATIONS_MS));
     return stopSounds;
     // Solo al abrir: silenciar corta el sonido, pero no lo vuelve a arrancar.
   }, []);
 
   useEffect(() => {
-    if (reducedMotion) {
-      return;
-    }
-
     const timer = window.setTimeout(() => {
       setWon(true);
       navigator.vibrate?.([60, 40, 140]);
@@ -91,7 +89,7 @@ export function RewardCelebration({ loyalty, onClose }: RewardCelebrationProps) 
       }
     }, WIN_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [reducedMotion]);
+  }, []);
 
   useEffect(() => {
     if (won) {
@@ -150,7 +148,7 @@ export function RewardCelebration({ loyalty, onClose }: RewardCelebrationProps) 
         </button>
         <p className="reward-eyebrow">Tarjeta de fidelidad</p>
 
-        <div className={reducedMotion ? 'reward-machine is-static' : 'reward-machine'} aria-hidden="true">
+        <div className="reward-machine" aria-hidden="true">
           {reels.map((reel, reelIndex) => (
             <div className="reward-reel" key={reelIndex}>
               <div

@@ -1958,11 +1958,6 @@ body:has(.works-viewer[open]) {
   animation-fill-mode: both;
 }
 
-.reward-machine.is-static .reward-strip {
-  animation: none;
-  transform: translateY(calc(var(--reel-steps) * var(--symbol-size) * -1));
-}
-
 .reward-symbol {
   display: grid;
   place-items: center;
@@ -2120,11 +2115,10 @@ body:has(.works-viewer[open]) {
   }
 }
 
+/* La celebración es corta y la dispara el propio cliente: con "reducir movimiento"
+   solo se saca el brillo pulsante (las monedas ya no se dibujan). */
 @media (prefers-reduced-motion: reduce) {
-  .reward-overlay,
-  .reward-card,
   .reward-card.is-won,
-  .reward-prize,
   .reward-card.is-won .reward-symbol.is-crown {
     animation: none;
   }
