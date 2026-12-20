@@ -16,6 +16,7 @@ import { formatAppointmentDateTime, formatLongDate, formatPrice } from '../lib/f
 import { bundledGallery, fromGalleryEntries, type GalleryItem } from '../lib/gallery';
 import { describeToday } from '../lib/schedule';
 import { scrollToSection } from '../lib/scroll';
+import { unlockRewardAudio } from '../lib/rewardSound';
 import { buildWhatsappUrl } from '../lib/whatsapp';
 import type { AvailabilitySlot, CreateAppointmentResponse, PublicSchedule, Service } from '../types';
 import '../site.css';
@@ -119,6 +120,8 @@ export function BookingPage() {
 
     const form = event.currentTarget;
     const formData = new FormData(form);
+    // Se habilita el audio dentro del toque del usuario por si la reserva trae premio.
+    unlockRewardAudio();
     setSubmitting(true);
 
     try {

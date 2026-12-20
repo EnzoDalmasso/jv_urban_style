@@ -1,6 +1,7 @@
-import { Crown, Gift, Scissors, Sparkles, Star } from 'lucide-react';
+import { Crown, Gift, Scissors, Sparkles, Star, Volume2, VolumeX } from 'lucide-react';
 import { type CSSProperties, type ComponentType, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { playReelsSound, playWinSound, type RewardSound } from '../../lib/rewardSound';
 import type { LoyaltyStampInfo } from '../../types';
 
 type RewardCelebrationProps = {
@@ -47,6 +48,34 @@ export function RewardCelebration({ loyalty, onClose }: RewardCelebrationProps) 
     drift: ((index * 13) % 60) - 30
   })), []);
   const isFree = /gratis/i.test(loyalty.reward);
+  const [muted, setMuted] = useState(() => window.localStorage.getItem('reward_muted') === '1');
+  const sounds = useRef<RewardSound[]>([]);
+
+  function stopSounds() {
+    sounds.current.forEach((sound) => sound.stop());
+    sounds.current = [];
+  }
+
+  function toggleMuted() {
+    setMuted((value) => {
+      window.localStorage.setItem('reward_muted', value ? '0' : '1');
+      if (!value) {
+        stopSounds();
+      }
+      return !value;
+    });
+  }
+
+  // Rodillos al abrir; con movimiento reducido suena solo la fanfarria.
+  useEffect(() => {
+    if (muted) {
+      return;
+    }
+
+    sounds.current.push(reducedMotion ? playWinSound() : playReelsSound(REEL_DURATIONS_MS));
+    return stopSounds;
+    // Solo al abrir: silenciar corta el sonido, pero no lo vuelve a arrancar.
+  }, []);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -56,6 +85,10 @@ export function RewardCelebration({ loyalty, onClose }: RewardCelebrationProps) 
     const timer = window.setTimeout(() => {
       setWon(true);
       navigator.vibrate?.([60, 40, 140]);
+
+      if (window.localStorage.getItem('reward_muted') !== '1') {
+        sounds.current.push(playWinSound());
+      }
     }, WIN_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [reducedMotion]);
@@ -106,6 +139,15 @@ export function RewardCelebration({ loyalty, onClose }: RewardCelebrationProps) 
       )}
 
       <div className={won ? 'reward-card is-won' : 'reward-card'}>
+        <button
+          className="reward-mute"
+          type="button"
+          onClick={toggleMuted}
+          aria-label={muted ? 'Activar sonido' : 'Silenciar'}
+          aria-pressed={muted}
+        >
+          {muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
+        </button>
         <p className="reward-eyebrow">Tarjeta de fidelidad</p>
 
         <div className={reducedMotion ? 'reward-machine is-static' : 'reward-machine'} aria-hidden="true">

@@ -1889,6 +1889,31 @@ body:has(.works-viewer[open]) {
   animation: reward-glow 1.6s ease-in-out 1 both;
 }
 
+.reward-mute {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--smoke);
+  cursor: pointer;
+}
+
+.reward-mute:hover {
+  border-color: var(--brass);
+  color: var(--bone);
+}
+
+.reward-mute svg {
+  width: 18px;
+  height: 18px;
+}
+
 .reward-eyebrow {
   margin: 0;
   color: var(--brass);
