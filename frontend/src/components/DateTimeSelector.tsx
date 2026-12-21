@@ -9,6 +9,8 @@ type DateTimeSelectorProps = {
   selectedSlot?: AvailabilitySlot;
   onSelectSlot: (slot: AvailabilitySlot | undefined) => void;
   refreshToken?: number;
+  // Precio del servicio elegido con cada barbero.
+  priceFor?: (staffId: string) => string | undefined;
 };
 
 const weekdayLabels = ['Dom', 'Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab'];
@@ -61,7 +63,8 @@ export function DateTimeSelector({
   serviceIds,
   selectedSlot,
   onSelectSlot,
-  refreshToken = 0
+  refreshToken = 0,
+  priceFor
 }: DateTimeSelectorProps) {
   const [currentTime, setCurrentTime] = useState(() => new Date());
   const todayISO = useMemo(() => toISODate(currentTime), [currentTime]);
@@ -308,7 +311,9 @@ export function DateTimeSelector({
                     <span className="dt-barber-initial" aria-hidden="true">{slot.staffName.charAt(0)}</span>
                     <span className="dt-barber-text">
                       <span className="dt-barber-name">{slot.staffName}</span>
-                      {!slot.isAvailable && <small>{slot.reason ?? 'Reservado'}</small>}
+                      {slot.isAvailable
+                        ? priceFor && <small>{priceFor(slot.staffId)}</small>
+                        : <small>{slot.reason ?? 'Reservado'}</small>}
                     </span>
                   </button>
                 );

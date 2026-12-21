@@ -457,6 +457,18 @@ body.site-menu-open {
   transition: border-color 220ms ease;
 }
 
+.price-row-staff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  color: var(--bone);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-row-staff strong {
+  color: var(--brass);
+}
+
 .price-row-details {
   display: flex;
   flex-wrap: wrap;
@@ -1250,6 +1262,10 @@ body:has(.works-viewer[open]) {
   font-size: 0.8125rem;
 }
 
+.dt-barber.is-selected small {
+  color: inherit;
+}
+
 .dt-barber.is-selected {
   border-color: var(--brass);
   background: var(--brass);
@@ -1417,6 +1433,7 @@ body:has(.works-viewer[open]) {
 
 .site-loyalty-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 40px;
   align-items: center;
 }
@@ -1502,8 +1519,8 @@ body:has(.works-viewer[open]) {
 
 .loyalty-stamps {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: clamp(8px, 1.6vw, 12px);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(5px, 1.6vw, 12px);
   margin: 0;
   padding: 0;
   list-style: none;

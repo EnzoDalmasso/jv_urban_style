@@ -2,6 +2,7 @@ import { CalendarPlus, ChevronDown, ChevronRight } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { createAdminAppointment, fetchAvailability } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
+import { priceForStaff } from '../../lib/pricing';
 import type { AvailabilitySlot, Service, Staff } from '../../types';
 
 type ManualAppointmentFormProps = {
@@ -41,8 +42,8 @@ export function ManualAppointmentForm({
 
   const selectedStaff = activeStaff.find((person) => person.id === staffId);
   const total = useMemo(
-    () => activeServices.filter((service) => serviceIds.includes(service.id)).reduce((sum, service) => sum + Number(service.price), 0),
-    [activeServices, serviceIds]
+    () => activeServices.filter((service) => serviceIds.includes(service.id)).reduce((sum, service) => sum + priceForStaff(service, staffId), 0),
+    [activeServices, serviceIds, staffId]
   );
 
   useEffect(() => {
@@ -173,7 +174,7 @@ export function ManualAppointmentForm({
                 );
               })}
             </div>
-            {serviceIds.length > 0 && <p className="muted manual-total">Total: {formatPrice(total)}</p>}
+            {serviceIds.length > 0 && <p className="muted manual-total">Total{selectedStaff ? ` con ${selectedStaff.full_name}` : ''}: {formatPrice(total)}</p>}
           </fieldset>
 
           <div className="settings-grid">

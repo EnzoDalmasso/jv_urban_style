@@ -12,6 +12,7 @@ import {
   demoStaff
 } from '../lib/demoData.js';
 import { supabase } from '../lib/supabase.js';
+import { saveStaffPrices, withStaffPrices } from './pricing.service.js';
 import { getShopSettings } from './settings.service.js';
 import { getCompletedStamp, getNextStamps, stampFor } from './loyalty.service.js';
 import { HttpError } from '../utils/httpError.js';
@@ -35,6 +36,10 @@ export const updateServiceSchema = z.object({
   description: z.string().trim().max(500).optional().nullable(),
   durationMinutes: z.coerce.number().int().positive().max(600).optional(),
   price: z.coerce.number().min(0).max(100000000).optional(),
+  staffPrices: z.array(z.object({
+    staffId: z.string().uuid(),
+    price: z.coerce.number().min(0).max(100000000)
+  })).max(50).optional(),
   isActive: z.boolean().optional()
 });
 
@@ -115,7 +120,7 @@ export async function getAdminSummary(date: string) {
   if (!supabase) {
     return {
       settings: demoSettings,
-      services: demoServices,
+      services: await getServicesForAdmin(),
       staff: demoStaff,
       businessHours: demoBusinessHours,
       specialHours: demoSpecialBusinessHours.filter((item) => item.date === safeDate),
@@ -228,13 +233,19 @@ export async function updateSettings(input: z.infer<typeof updateSettingsSchema>
 export async function updateService(id: string, input: z.infer<typeof updateServiceSchema>) {
   const serviceId = z.string().uuid().parse(id);
   const parsed = updateServiceSchema.parse(input);
+  const staffPrices = parsed.staffPrices ?? [];
   const payload = removeUndefined({
     name: parsed.name,
     description: parsed.description,
     duration_minutes: parsed.durationMinutes,
-    price: parsed.price,
+    // El precio del servicio queda como el más bajo: es el que toma un profesional nuevo.
+    price: staffPrices.length > 0 ? Math.min(...staffPrices.map((item) => item.price)) : parsed.price,
     is_active: parsed.isActive
   });
+
+  if (staffPrices.length > 0) {
+    await saveStaffPrices(serviceId, staffPrices);
+  }
 
   if (!supabase) {
     const service = demoServices.find((item) => item.id === serviceId);
@@ -732,7 +743,7 @@ export async function updateAppointmentClient(id: string, input: z.infer<typeof 
 
 async function getServicesForAdmin() {
   if (!supabase) {
-    return demoServices;
+    return withStaffPrices(demoServices);
   }
 
   const { data, error } = await supabase
@@ -746,7 +757,7 @@ async function getServicesForAdmin() {
     throw new HttpError(502, 'No se pudieron obtener los servicios.', error);
   }
 
-  return data ?? [];
+  return withStaffPrices(data ?? []);
 }
 
 async function getStaffForAdmin() {

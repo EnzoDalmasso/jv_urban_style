@@ -124,6 +124,7 @@ export async function updateAdminService(pin: string, serviceId: string, payload
   description?: string | null;
   durationMinutes?: number;
   price?: number;
+  staffPrices?: Array<{ staffId: string; price: number }>;
   isActive?: boolean;
 }) {
   return adminFetch(`/api/admin/services/${serviceId}`, pin, {

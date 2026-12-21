@@ -1,6 +1,7 @@
 import { Clock, Scissors } from 'lucide-react';
 import type { Service } from '../../types';
 import { formatPrice } from '../../lib/format';
+import { hasDifferentPrices, priceLabel } from '../../lib/pricing';
 
 type ServicesBoardProps = {
   services: Service[];
@@ -30,13 +31,20 @@ export function ServicesBoard({ services, loading, onChoose }: ServicesBoardProp
                 className="price-row"
                 type="button"
                 onClick={() => onChoose(service.id)}
-                aria-label={`Reservar ${service.name}, ${formatPrice(service.price)}`}
+                aria-label={`Reservar ${service.name}, ${priceLabel(service)}`}
               >
                 <span className="price-row-line">
                   <span className="price-row-name">{service.name}</span>
                   <span className="price-row-leader" aria-hidden="true" />
-                  <span className="price-row-price">{formatPrice(service.price)}</span>
+                  <span className="price-row-price">{priceLabel(service)}</span>
                 </span>
+                {hasDifferentPrices(service) && (
+                  <span className="price-row-staff">
+                    {service.staff_prices?.map((item) => (
+                      <span key={item.staff_id}>{item.staff_name} <strong>{formatPrice(item.price)}</strong></span>
+                    ))}
+                  </span>
+                )}
                 <span className="price-row-details">
                   {service.description && <span>{service.description}</span>}
                   <span className="price-row-duration">

@@ -1,11 +1,12 @@
 import type { Request, Response } from 'express';
 import { demoServices } from '../lib/demoData.js';
 import { supabase } from '../lib/supabase.js';
+import { withStaffPrices } from '../services/pricing.service.js';
 import { HttpError } from '../utils/httpError.js';
 
 export async function listServices(_req: Request, res: Response) {
   if (!supabase) {
-    return res.json({ services: demoServices });
+    return res.json({ services: await withStaffPrices(demoServices) });
   }
 
   const { data, error } = await supabase
@@ -19,5 +20,5 @@ export async function listServices(_req: Request, res: Response) {
     throw new HttpError(502, 'No se pudieron obtener los servicios.', error);
   }
 
-  res.json({ services: data ?? [] });
+  res.json({ services: await withStaffPrices(data ?? []) });
 }

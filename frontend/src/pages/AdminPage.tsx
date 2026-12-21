@@ -17,6 +17,7 @@ import {
   X
 } from 'lucide-react';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { priceForStaff } from '../lib/pricing';
 import { GalleryManager } from '../components/admin/GalleryManager';
 import { ManualAppointmentForm } from '../components/admin/ManualAppointmentForm';
 import { LoyaltyManager } from '../components/admin/LoyaltyManager';
@@ -542,10 +543,22 @@ export function AdminPage() {
         name: service.name,
         description: service.description,
         durationMinutes: Number(service.duration_minutes),
-        price: Number(service.price),
+        staffPrices: (summary?.staff ?? [])
+          .filter((person) => person.is_active !== false)
+          .map((person) => ({ staffId: person.id, price: priceForStaff(service, person.id) })),
         isActive: Boolean(service.is_active ?? true)
       });
       await reload();
+    });
+  }
+
+  function changeStaffPrice(service: Service, person: Staff, price: number) {
+    const others = (service.staff_prices ?? []).filter((item) => item.staff_id !== person.id);
+
+    patchSummary({
+      services: summary?.services.map((item) => item.id === service.id
+        ? { ...item, staff_prices: [...others, { staff_id: person.id, staff_name: person.full_name, price }] }
+        : item)
     });
   }
 
@@ -1361,16 +1374,6 @@ export function AdminPage() {
                       ))
                     })}
                   />
-                  <input
-                    type="number"
-                    min={0}
-                    value={Number(service.price)}
-                    onChange={(event) => patchSummary({
-                      services: summary.services.map((item) => (
-                        item.id === service.id ? { ...item, price: Number(event.target.value) } : item
-                      ))
-                    })}
-                  />
                   <label className="checkbox-row compact-check">
                     <input
                       type="checkbox"
@@ -1401,6 +1404,20 @@ export function AdminPage() {
                   >
                     <Minus aria-hidden="true" />
                   </button>
+                  <div className="service-staff-prices" role="group" aria-label={`Precio de ${service.name} por barbero`}>
+                    {summary.staff.filter((person) => person.is_active !== false).map((person) => (
+                      <label key={person.id}>
+                        Precio de {person.full_name}
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          value={priceForStaff(service, person.id)}
+                          onChange={(event) => changeStaffPrice(service, person, Number(event.target.value))}
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </div>
               ))}
             </div>

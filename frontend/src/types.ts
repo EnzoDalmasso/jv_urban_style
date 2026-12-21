@@ -6,6 +6,8 @@ export type Service = {
   price: number;
   sort_order: number;
   is_active?: boolean;
+  // Lo que cobra cada barbero activo por este servicio.
+  staff_prices?: Array<{ staff_id: string; staff_name: string; price: number }>;
 };
 
 export type AvailabilitySlot = {

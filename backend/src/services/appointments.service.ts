@@ -6,6 +6,7 @@ import { getNextStamps, stampFor } from './loyalty.service.js';
 import { demoAppointments, demoStaff } from '../lib/demoData.js';
 import { supabase } from '../lib/supabase.js';
 import { calculateAvailability, getActiveServicesByIds } from './availability.service.js';
+import { priceServicesForStaff } from './pricing.service.js';
 import { defaultSettings, getShopSettings } from './settings.service.js';
 import { HttpError } from '../utils/httpError.js';
 import { isMissingSchemaError } from '../utils/supabaseError.js';
@@ -83,10 +84,11 @@ async function bookAppointment(input: CreateAppointmentInput, mode: BookingMode)
   if (!supabase) {
     const person = { firstName: input.client.firstName, lastName: input.client.lastName };
     const loyalty = stampFor(await getNextStamps([person]), person);
-    return { appointment: { ...buildDemoAppointmentResponse(input, matchingSlot, mode).appointment, loyalty } };
+    const demoPriced = await priceServicesForStaff(await getActiveServicesByIds(input.serviceIds), input.staffId);
+    return { appointment: { ...buildDemoAppointmentResponse(input, matchingSlot, mode, demoPriced).appointment, loyalty } };
   }
 
-  const services = await getActiveServicesByIds(input.serviceIds);
+  const services = await priceServicesForStaff(await getActiveServicesByIds(input.serviceIds), input.staffId);
   const totalDuration = services.reduce((sum, service) => sum + Number(service.duration_minutes), 0);
   const totalPrice = services.reduce((sum, service) => sum + Number(service.price), 0);
   const settings = await getShopSettings();
@@ -301,7 +303,9 @@ export async function cancelAppointment(publicCode: string) {
   return { cancelled: true };
 }
 
-function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { startsAt: string; endsAt: string; staffName: string }, mode: BookingMode) {
+function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { startsAt: string; endsAt: string; staffName: string }, mode: BookingMode, services: Array<{ name: string; duration_minutes: number; price: number }>) {
+  const totalPrice = services.reduce((sum, service) => sum + service.price, 0);
+  const depositAmount = roundMoney(totalPrice * 0.5);
   const person = demoStaff.find((item) => item.id === input.staffId);
   const depositRequired = mode.admin && mode.depositRequired !== undefined ? mode.depositRequired : person?.requires_deposit !== false;
 
@@ -315,9 +319,9 @@ function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { sta
       status: 'confirmed',
       notes: null,
       totalDurationMinutes: 45,
-      totalPrice: input.serviceIds.length * 9500,
+      totalPrice,
       depositRequired,
-      depositAmount: depositRequired ? input.serviceIds.length * 4750 : 0,
+      depositAmount: depositRequired ? depositAmount : 0,
       depositStatus: depositRequired ? 'pending' : 'not_required',
       clientName: `${input.client.firstName} ${input.client.lastName}`,
       clientFirstName: input.client.firstName,
@@ -325,7 +329,7 @@ function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { sta
       clientPhone: input.client.phone,
       staffId: input.staffId,
       staffName: slot.staffName,
-      services: [{ name: 'Corte urbano', durationMinutes: 45, price: 9500 }]
+      services: services.map((service) => ({ name: service.name, durationMinutes: service.duration_minutes, price: service.price }))
     });
   }
 
@@ -335,9 +339,9 @@ function buildDemoAppointmentResponse(input: CreateAppointmentInput, slot: { sta
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
       staffName: slot.staffName,
-      totalPrice: input.serviceIds.length * 9500,
+      totalPrice,
       depositRequired,
-      depositAmount: depositRequired ? input.serviceIds.length * 4750 : 0,
+      depositAmount: depositRequired ? depositAmount : 0,
       depositStatus: depositRequired ? 'pending' : 'not_required',
       cancellationCutoffAt: DateTime.fromISO(slot.startsAt).minus({ minutes: 120 }).toUTC().toISO(),
       transfer: buildTransferDetails(defaultSettings),

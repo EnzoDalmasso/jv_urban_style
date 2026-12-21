@@ -629,6 +629,19 @@ select option {
   background: var(--espresso);
 }
 
+/* En una columna, los precios van antes de Activo, Guardar y Quitar. */
+.editable-row > .checkbox-row,
+.editable-row > .icon-button {
+  order: 1;
+}
+
+.service-staff-prices {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
 .hours-row strong {
   color: var(--bone);
   font-weight: 600;
@@ -1530,8 +1543,13 @@ select option {
   }
 
   .editable-row {
-    grid-template-columns: 1.4fr 120px 140px 100px 46px 46px;
+    grid-template-columns: 1fr 120px 100px 46px 46px;
     align-items: end;
+  }
+
+  .editable-row > .checkbox-row,
+  .editable-row > .icon-button {
+    order: 0;
   }
 
   .staff-row {

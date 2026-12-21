@@ -14,6 +14,7 @@ import { WorksGallery } from '../components/site/WorksGallery';
 import { createAppointment, fetchGallery, fetchPublicSchedule, fetchServices } from '../lib/api';
 import { formatAppointmentDateTime, formatLongDate, formatPrice } from '../lib/format';
 import { bundledGallery, fromGalleryEntries, type GalleryItem } from '../lib/gallery';
+import { priceForStaff, priceLabel } from '../lib/pricing';
 import { describeToday } from '../lib/schedule';
 import { scrollToSection } from '../lib/scroll';
 import { unlockRewardAudio } from '../lib/rewardSound';
@@ -220,7 +221,7 @@ export function BookingPage() {
               <BookingStep
                 number={1}
                 title="Servicio"
-                summary={selectedService ? `${selectedService.name} · ${formatPrice(selectedService.price)}` : undefined}
+                summary={selectedService ? `${selectedService.name} · ${selectedSlot ? formatPrice(priceForStaff(selectedService, selectedSlot.staffId)) : priceLabel(selectedService)}` : undefined}
                 isOpen={openStep === 1}
                 isDone={Boolean(selectedService)}
                 onOpen={() => setOpenStep(1)}
@@ -240,7 +241,7 @@ export function BookingPage() {
                       >
                         <span className="service-option-name">{service.name}</span>
                         <span className="service-option-meta">
-                          {service.duration_minutes} min · {formatPrice(service.price)}
+                          {service.duration_minutes} min · {priceLabel(service)}
                         </span>
                       </button>
                     );
@@ -251,7 +252,7 @@ export function BookingPage() {
               <BookingStep
                 number={2}
                 title="Día y horario"
-                summary={selectedSlot ? `${formatLongDate(selectedSlot.startsAt)}, ${selectedSlot.time} con ${selectedSlot.staffName}` : undefined}
+                summary={selectedSlot ? `${formatLongDate(selectedSlot.startsAt)}, ${selectedSlot.time} con ${selectedSlot.staffName}${selectedService ? ` · ${formatPrice(priceForStaff(selectedService, selectedSlot.staffId))}` : ''}` : undefined}
                 isOpen={openStep === 2}
                 isDisabled={selectedServiceIds.length === 0}
                 isDone={Boolean(selectedSlot)}
@@ -266,6 +267,7 @@ export function BookingPage() {
                   selectedSlot={selectedSlot}
                   onSelectSlot={selectSlot}
                   refreshToken={availabilityRefreshToken}
+                  priceFor={(staffId) => selectedService && formatPrice(priceForStaff(selectedService, staffId))}
                 />
               </BookingStep>
 
