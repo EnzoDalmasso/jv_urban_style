@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jv-urban-style-v16';
+const CACHE_NAME = 'jv-urban-style-v17';
 const STATIC_ASSETS = [
   '/',
   '/admin',

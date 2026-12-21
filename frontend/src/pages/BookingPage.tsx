@@ -1,6 +1,6 @@
 import { CalendarDays, Gift, MessageCircle, Scissors } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
-import heroImage from '../assets/barbershop-lounge-hero.webp';
+import heroEmblem from '../assets/brand/logo-emblem-large.webp';
 import { DateTimeSelector } from '../components/DateTimeSelector';
 import { BookingStep } from '../components/site/BookingStep';
 import { HoursSection } from '../components/site/HoursSection';
@@ -159,7 +159,8 @@ export function BookingPage() {
 
       <main className="site-main">
         <section className="site-hero" id="inicio" aria-labelledby="hero-title">
-          <img className="site-hero-image" src={heroImage} alt="" fetchPriority="high" />
+          <div className="site-hero-glow" aria-hidden="true" />
+          <img className="site-hero-image" src={heroEmblem} alt="" width={717} height={1400} fetchPriority="high" />
           <div className="site-hero-shade" aria-hidden="true" />
 
           <div className="site-container site-hero-content">
